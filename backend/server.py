@@ -3,7 +3,7 @@ import logging
 import os
 from contextlib import asynccontextmanager, suppress
 from pathlib import Path
-from services.ai_provider import ai_mode, ai_provider_namecd
+from services.ai_provider import ai_mode, ai_provider_name
 from dotenv import load_dotenv
 from fastapi import APIRouter, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
