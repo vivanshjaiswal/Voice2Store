@@ -73,9 +73,7 @@ async def health():
     return {
         "status": "ok",
         "storage": True
-    }git add backend/server.py
-git commit -m "Simplify health endpoint"
-git push origin main
+    }
 
 
 for r in (auth.router, builder.router, websites.router, products.router, public.router):
