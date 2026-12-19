@@ -3,7 +3,7 @@ import logging
 import os
 from contextlib import asynccontextmanager, suppress
 from pathlib import Path
-from services.ai_provider import ai_mode, ai_provider_name
+
 from dotenv import load_dotenv
 from fastapi import APIRouter, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
@@ -68,16 +68,14 @@ async def unhandled_handler(request: Request, exc: Exception):
 @api_router.get("/")
 async def root():
     return {"message": "Voice2Store API"}
-
-
 @api_router.get("/health")
 async def health():
     return {
         "status": "ok",
-        "ai_mode": ai_mode(),
-        "ai_provider": ai_provider_name(),
         "storage": True
-    }
+    }git add backend/server.py
+git commit -m "Simplify health endpoint"
+git push origin main
 
 
 for r in (auth.router, builder.router, websites.router, products.router, public.router):
