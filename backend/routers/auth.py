@@ -15,10 +15,22 @@ from services import recovery
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
+
 def _set_cookie(request: Request, response: Response, user_id: str, version: int = 0) -> None:
-    secure = request.headers.get("x-forwarded-proto", request.url.scheme) == "https"
-    response.set_cookie(COOKIE_NAME, create_token(user_id, version), httponly=True, secure=secure, samesite="lax",
-                        max_age=JWT_TTL_DAYS * 86400, path="/")
+    secure = request.headers.get(
+        "x-forwarded-proto", request.url.scheme
+    ) == "https"
+
+    response.set_cookie(
+        COOKIE_NAME,
+        create_token(user_id, version),
+        httponly=True,
+        secure=secure,
+        samesite="none" if secure else "lax",
+        max_age=JWT_TTL_DAYS * 86400,
+        path="/",
+    )
+
 
 
 @router.post("/register", response_model=UserOut, status_code=201, dependencies=[rate_limit("auth", 20, 60)])
