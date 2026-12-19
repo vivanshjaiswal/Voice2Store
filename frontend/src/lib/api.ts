@@ -1,10 +1,6 @@
 
-// Typed fetch layer over the FastAPI backend.
-
-// Production backend (Render)
 const BASE = "https://voice2store-api.onrender.com/api";
 
-// Fields are declared separately for TypeScript compatibility.
 export class ApiError extends Error {
   status: number;
   body: unknown;
@@ -19,7 +15,6 @@ export class ApiError extends Error {
 
 type JsonBody = unknown;
 
-// Authentication token support
 export type TokenGetter = () => Promise<string | null | undefined>;
 
 let getAuthToken: TokenGetter | null = null;
@@ -57,14 +52,11 @@ async function request<T>(
     throw new ApiError(res.status, errBody);
   }
 
-  if (res.status === 204) {
-    return undefined as T;
-  }
+  if (res.status === 204) return undefined as T;
 
   return (await res.json()) as T;
 }
 
-// API methods
 export const apiGet = <T>(path: string) =>
   request<T>("GET", path);
 
@@ -79,6 +71,3 @@ export const apiPatch = <T>(path: string, body?: JsonBody) =>
 
 export const apiDelete = <T>(path: string) =>
   request<T>("DELETE", path);
-git add frontend/src/lib/api.ts
-git commit -m "Connect frontend to Render backend"
-git push origin main
