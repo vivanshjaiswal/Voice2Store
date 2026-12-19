@@ -1,0 +1,53 @@
+# Render Blueprint for the Voice2Store backend (FastAPI). Frontend is deployed separately on Vercel.
+# Secrets marked `sync: false` are entered in the Render dashboard; never commit their values.
+services:
+  - type: web
+    name: voice2store-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements-local.txt
+    startCommand: uvicorn server:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips "*"
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: MONGO_URL
+        sync: false
+      - key: DB_NAME
+        value: voice2store
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CORS_ORIGINS
+        sync: false            # e.g. https://your-app.vercel.app
+      - key: AI_MODE
+        value: live            # "mock" = free rule-based demo mode
+      - key: AI_PROVIDER
+        value: gemini          # openai | gemini | anthropic
+      - key: AI_MODEL
+        sync: false            # optional override of the provider's default model
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: STORAGE_PROVIDER
+        value: cloudinary      # local disk is wiped on every Render deploy/restart
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USERNAME
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: SMTP_FROM
+        sync: false
