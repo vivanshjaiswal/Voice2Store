@@ -70,6 +70,16 @@ async def root():
     return {"message": "Voice2Store API"}
 
 
+@api_router.get("/health")
+async def health():
+    return {
+        "status": "ok",
+        "ai_mode": ai_mode(),
+        "ai_provider": ai_provider_name(),
+        "storage": True
+    }
+
+
 for r in (auth.router, builder.router, websites.router, products.router, public.router):
     api_router.include_router(r)
 
