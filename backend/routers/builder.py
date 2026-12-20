@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from lib.db import db
 from lib.security import current_user, rate_limit
-from models.schemas import BuilderSession, MessageIn, Website
+from models.schemas import BuilderProductsIn, BuilderSession, MessageIn, Website
 from routers.deps import aware
 from services import validation as v
 from services import website_service as ws
@@ -60,6 +60,58 @@ async def get_session(session_id: str, user: dict = Depends(current_user)):
     return _out(await _owned_session(session_id, user))
 
 
+@router.put("/sessions/{session_id}/products", response_model=BuilderSession)
+async def update_session_products(session_id: str, body: BuilderProductsIn, user: dict = Depends(current_user)):
+    """Save the seller's structured product list without relying on AI extraction."""
+    session = await _owned_session(session_id, user)
+    if session["status"] == "generated":
+        raise HTTPException(409, "This website was already generated. Edit products in the website editor.")
+
+    products = []
+    seen_names: set[str] = set()
+    for draft in body.products:
+        name = v.clean_text(draft.name, 100)
+        if not name:
+            raise HTTPException(422, "Every product needs a name")
+        key = name.casefold()
+        if key in seen_names:
+            raise HTTPException(422, f"Product name '{name}' is repeated")
+        seen_names.add(key)
+        if draft.image_url:
+            try:
+                image_url = v.valid_image_url(draft.image_url)
+            except ValueError as exc:
+                raise HTTPException(422, str(exc))
+        else:
+            image_url = None
+        products.append({**draft.model_dump(), "name": name, "unit": v.clean_text(draft.unit, 30),
+                         "category": v.clean_text(draft.category, 50),
+                         "description": v.clean_text(draft.description, 400), "image_url": image_url})
+
+    collected = dict(session.get("collected") or {})
+    collected["products"] = products
+    missing = ws.missing_fields(collected, session.get("skipped", []), session.get("answered", []))
+    if not collected.get("category") and "category" not in missing:
+        missing.insert(0, "category")
+    next_field = missing[0] if missing else None
+    ts = ws.now()
+    lang = collected.get("language", "en")
+    saved_text = f"Saved {len(products)} product{'' if len(products) == 1 else 's'}. You can change these details later in Products."
+    if next_field and next_field != "products":
+        saved_text += " " + question_for(next_field, lang, collected)
+    session["collected"] = collected
+    session["current_field"] = next_field
+    session["status"] = "ready" if _required_done({**session, "collected": collected}) else "interviewing"
+    session["updated_at"] = ts
+    session.setdefault("messages", []).append({"role": "assistant", "content": saved_text,
+                                                 "source": None, "at": ts})
+    await db.generation_sessions.update_one({"id": session["id"], "owner_id": user["id"]}, {"$set": {
+        "collected": collected, "current_field": next_field, "status": session["status"],
+        "messages": session["messages"], "updated_at": ts,
+    }})
+    return _out(session)
+
+
 @router.post("/sessions/{session_id}/messages", response_model=BuilderSession,
              dependencies=[rate_limit("ai", 30, 60)])
 async def send_message(session_id: str, body: MessageIn, user: dict = Depends(current_user)):
@@ -85,6 +137,10 @@ async def send_message(session_id: str, body: MessageIn, user: dict = Depends(cu
     ai_reply = v.clean_text(result.get("reply"), 600) if mode == "live" else None
     if next_field is None:
         reply = question_for(None, lang, s["collected"])
+    elif next_field == "products":
+        # Keep the interview focused on the first missing product fact. AI-generated replies
+        # may acknowledge, but never supply product descriptions or prices on the owner's behalf.
+        reply = question_for(next_field, lang, s["collected"])
     else:
         reply = ai_reply or f"{ACK.get(lang, 'Got it.')} {question_for(next_field, lang, s['collected'])}"
 
@@ -132,11 +188,10 @@ async def generate(session_id: str, user: dict = Depends(current_user)):
     content, mode, _ = await run_ai("generate_content", c, template)
     site = ws.build_website(user["id"], c, content, mode)
     await db.websites.insert_one(site.copy())
-    descs = content.get("product_descriptions") if isinstance(content.get("product_descriptions"), dict) else {}
     products = [{
         "id": str(uuid.uuid4()), "website_id": site["id"], "owner_id": user["id"], "name": p["name"],
-        "description": v.clean_text(descs.get(p["name"]), 400), "price": p.get("price"),
-        "category": p.get("category"), "unit": None, "image_url": None, "available": True, "display_order": i,
+        "description": v.clean_text(p.get("description"), 400), "price": p.get("price"),
+        "category": p.get("category"), "unit": p.get("unit"), "image_url": p.get("image_url"), "available": True, "display_order": i,
     } for i, p in enumerate(c.get("products", []))]
     if products:
         await db.products.insert_many([p.copy() for p in products])

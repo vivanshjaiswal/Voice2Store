@@ -1,4 +1,5 @@
 import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -20,6 +21,7 @@ export function BusinessTab({ draft, update }: TabProps) {
   return (
     <div className="space-y-4">
       <Group title="Shop details">
+        <label className="flex items-center justify-between gap-4 rounded-xl border p-3" htmlFor="b-store-open"><span><span className="block text-sm font-medium">Accepting orders</span><span className="text-xs text-muted-foreground">Close the storefront temporarily without hiding products.</span></span><Switch id="b-store-open" checked={b.store_open !== false} onCheckedChange={(checked) => setB({ store_open: checked })} data-testid="editor-store-open-switch" /></label>
         <Field label="Business name" htmlFor="b-name">
           <Input id="b-name" value={b.name} onChange={(e) => setB({ name: e.target.value })} data-testid="editor-business-name-input" />
         </Field>

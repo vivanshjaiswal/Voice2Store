@@ -12,6 +12,22 @@ export interface User {
   created_at: string;
 }
 
+export interface Customer {
+  id: string;
+  store_id: string;
+  store_name: string;
+  name: string;
+  email: string;
+  mobile: string | null;
+  created_at: string;
+}
+
+export interface CustomerSessionOut {
+  customer: Customer | null;
+  store_id: string;
+  store_name: string;
+}
+
 export interface SessionOut {
   user: User | null;
 }
@@ -32,6 +48,7 @@ export interface Business {
   email: string | null;
   address: Address;
   language: Language;
+  store_open?: boolean;
 }
 
 export interface Hours {
@@ -142,6 +159,58 @@ export interface ProductInput {
   display_order: number;
 }
 
+export type SellerOrderStatus = "new" | "accepted" | "processing" | "ready" | "shipped" | "delivered" | "rejected" | "cancelled" | "expired" | "refund_pending";
+export type SellerOrderFilter = "new" | "processing" | "completed" | "cancelled";
+
+export interface SellerOrderItem {
+  product_id: string;
+  name: string;
+  unit_price_paise: number;
+  quantity: number;
+  line_total_paise: number;
+  unit: string | null;
+  image_url?: string | null;
+}
+
+export interface SellerOrder {
+  order_id: string;
+  website_id: string;
+  store_name: string;
+  customer: { full_name: string; mobile: string; address: string; landmark: string; email?: string | null };
+  items: SellerOrderItem[];
+  subtotal: number;
+  shipping: number;
+  total: number;
+  currency: string;
+  payment_method: "online" | "cod";
+  payment_status: "pending" | "paid" | "failed";
+  checkout_status: string;
+  seller_status: SellerOrderStatus;
+  created_at: string;
+  updated_at: string | null;
+  response_deadline?: string | null;
+}
+
+export interface SellerOrderSummary {
+  total_orders: number;
+  new_orders: number;
+  pending_orders: number;
+  completed_orders: number;
+  cancelled_orders: number;
+  total_sales_paise: number;
+  today_sales_paise: number;
+  unread_orders: number;
+}
+
+export interface SellerOrderPage {
+  orders: SellerOrder[];
+  total_matching: number;
+  offset: number;
+  limit: number;
+  has_more: boolean;
+  summary: SellerOrderSummary;
+}
+
 export interface UploadOut {
   url: string;
   content_type: string;
@@ -158,7 +227,29 @@ export interface ChatMessage {
 export interface ProductDraft {
   name: string;
   price: number | null;
+  unit: string | null;
   category: string | null;
+  description: string | null;
+  image_url: string | null;
+}
+
+export interface CustomerOrder {
+  order_id: string;
+  website_id: string;
+  store_name: string;
+  store_slug: string | null;
+  created_at: string;
+  customer: { full_name: string; mobile: string; address: string; landmark: string; email?: string | null };
+  items: SellerOrderItem[];
+  subtotal: number;
+  shipping: number;
+  total: number;
+  currency: string;
+  payment_method: "online" | "cod";
+  payment_status: string;
+  status: string;
+  seller_status: SellerOrderStatus;
+  response_deadline: string | null;
 }
 
 export interface CollectedInfo {
@@ -215,4 +306,14 @@ export type PublicWebsite = Pick<
 export interface StoreData {
   website: PublicWebsite;
   products: Product[];
+}
+
+export interface PublicStoreSummary {
+  id: string;
+  slug: string;
+  template: TemplateName;
+  name: string;
+  category: string;
+  description: string | null;
+  updated_at: string | null;
 }

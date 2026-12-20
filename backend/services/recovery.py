@@ -4,16 +4,14 @@ import hmac
 import logging
 import os
 import secrets
-import smtplib
-import ssl
 from datetime import datetime, timedelta, timezone
-from email.message import EmailMessage
 
 from fastapi import HTTPException
 from starlette.concurrency import run_in_threadpool
 
 from lib.db import db
 from lib.security import hash_password
+from services.email_delivery import send as deliver_email
 
 logger = logging.getLogger(__name__)
 LIFETIME = timedelta(minutes=5)
@@ -22,24 +20,15 @@ ATTEMPTS = 5
 
 
 def send_code(email: str, code: str) -> None:
+    from email.message import EmailMessage
     message = EmailMessage()
-    message["From"] = os.environ["SMTP_FROM"]
     message["To"] = email
     message["Subject"] = "Reset your Voice2Store password"
     message.set_content(
         f"Your Voice2Store password reset code is {code}. It expires in 5 minutes.\n"
         "Never share this code. If you did not request it, ignore this email."
     )
-    port = int(os.getenv("SMTP_PORT", "587"))
-    context = ssl.create_default_context()
-    host = os.environ["SMTP_HOST"]
-    connection = (smtplib.SMTP_SSL(host, port, timeout=12, context=context)
-                  if port == 465 else smtplib.SMTP(host, port, timeout=12))
-    with connection as smtp:
-        if port != 465:
-            smtp.starttls(context=context)
-        smtp.login(os.environ["SMTP_USERNAME"], os.environ["SMTP_PASSWORD"])
-        smtp.send_message(message)
+    deliver_email(message)
 
 
 def code_digest(nonce: str, code: str) -> str:

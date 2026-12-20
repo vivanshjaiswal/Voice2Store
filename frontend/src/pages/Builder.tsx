@@ -4,6 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { AlertTriangle, Bot, Check, CircleDashed, Loader2, Mic, MicOff, Pencil, Send, SkipForward, Sparkles, Wand2 } from "lucide-react";
 import { AppHeader } from "@/components/AppHeader";
+import { BuilderProductsForm } from "@/components/builder/BuilderProductsForm";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
@@ -133,7 +134,9 @@ export default function Builder() {
             )}
           </div>
 
-          <div className="border-t bg-studio p-4 text-slate-100 sm:p-5" data-testid="builder-composer">
+          {current?.key === "products" && sessionId ? <div className="border-t bg-studio p-4 text-slate-100 sm:p-5" data-testid="builder-composer">
+            <BuilderProductsForm sessionId={sessionId} products={session?.collected.products ?? []} onSaved={setSession} />
+          </div> : <div className="border-t bg-studio p-4 text-slate-100 sm:p-5" data-testid="builder-composer">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
               <div className="flex flex-col items-center gap-2">
                 <button
@@ -194,7 +197,7 @@ export default function Builder() {
                 </div>
               </div>
             </div>
-          </div>
+          </div>}
         </section>
 
         <aside className="space-y-4 lg:sticky lg:top-20 lg:self-start">

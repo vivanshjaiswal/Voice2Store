@@ -41,3 +41,13 @@ export async function endSession(redirectTo: string = "/login"): Promise<void> {
     window.location.assign(redirectTo);
   }
 }
+
+/** Sign out a customer cookie without touching the logically separate seller session. */
+export async function endCustomerSession(storeSlug: string, redirectTo = `/s/${encodeURIComponent(storeSlug)}/customer/login`): Promise<void> {
+  try {
+    await apiPost(`/customers/logout?store_slug=${encodeURIComponent(storeSlug)}`);
+  } finally {
+    queryClient.clear();
+    window.location.assign(redirectTo);
+  }
+}

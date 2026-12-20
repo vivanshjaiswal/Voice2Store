@@ -45,10 +45,13 @@ async def list_products(website_id: str, user: dict = Depends(current_user)):
 
 @router.post("/websites/{website_id}/products", response_model=Product, status_code=201)
 async def create_product(website_id: str, body: ProductIn, user: dict = Depends(current_user)):
-    await owned_website(website_id, user)
+    website = await owned_website(website_id, user)
     if await db.products.count_documents({"website_id": website_id}) >= 200:
         raise HTTPException(400, "A website can have at most 200 products")
-    doc = {"id": str(uuid.uuid4()), "website_id": website_id, "owner_id": user["id"], **_clean(body.model_dump())}
+    clean = _clean(body.model_dump())
+    if website.get("status") == "published":
+        _require_complete(clean)
+    doc = {"id": str(uuid.uuid4()), "website_id": website_id, "owner_id": user["id"], **clean}
     await db.products.insert_one(doc.copy())
     await _bump(website_id)
     return Product(**doc)
@@ -59,12 +62,30 @@ async def update_product(product_id: str, body: ProductUpdate, user: dict = Depe
     data = _clean(body.model_dump(exclude_unset=True))
     if "name" in data and data["name"] is None:
         raise HTTPException(422, "Product name cannot be empty")
+    existing = await db.products.find_one({"id": product_id, "owner_id": user["id"]}, {"_id": 0})
+    if not existing:
+        raise HTTPException(404, "Product not found")
+    website = await db.websites.find_one({"id": existing["website_id"], "owner_id": user["id"]}, {"_id": 0, "status": 1})
+    if website and website.get("status") == "published":
+        _require_complete({**existing, **data})
     res = await db.products.find_one_and_update({"id": product_id, "owner_id": user["id"]}, {"$set": data},
                                                 projection={"_id": 0}, return_document=True)
     if not res:
         raise HTTPException(404, "Product not found")
     await _bump(res["website_id"])
     return Product(**res)
+
+
+def _require_complete(product: dict) -> None:
+    missing = []
+    if not str(product.get("name") or "").strip(): missing.append("name")
+    if not str(product.get("image_url") or "").strip(): missing.append("image")
+    if product.get("price") is None or product.get("price", 0) <= 0: missing.append("price")
+    if not str(product.get("unit") or "").strip(): missing.append("unit")
+    if not str(product.get("category") or "").strip(): missing.append("category")
+    if not str(product.get("description") or "").strip(): missing.append("description")
+    if missing:
+        raise HTTPException(422, "Complete this product before publishing: " + ", ".join(missing))
 
 
 @router.delete("/products/{product_id}", status_code=204)

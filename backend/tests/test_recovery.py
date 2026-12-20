@@ -10,7 +10,7 @@ from motor.motor_asyncio import AsyncIOMotorClient
 from lib import security
 from routers import auth
 from server import app
-from services import recovery
+from services import email_delivery, recovery
 
 
 @pytest.fixture
@@ -104,7 +104,7 @@ async def test_limits_expiration_and_resend(account, monkeypatch):
 
 def test_smtp(monkeypatch):
     smtp = MagicMock()
-    monkeypatch.setattr(recovery.smtplib, "SMTP", smtp)
+    monkeypatch.setattr(email_delivery.smtplib, "SMTP", smtp)
     for key, value in dict(HOST="smtp.example.com", PORT="587", FROM="shop@example.com",
                            USERNAME="sender", PASSWORD="test").items():
         monkeypatch.setenv("SMTP_" + key, value)

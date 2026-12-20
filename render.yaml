@@ -20,6 +20,10 @@ services:
         generateValue: true
       - key: CORS_ORIGINS
         sync: false            # e.g. https://your-app.vercel.app
+      - key: PUBLIC_APP_URL
+        sync: false            # Public frontend URL used in customer reset emails
+      - key: SELLER_RESPONSE_DEADLINE_SECONDS
+        value: "120"
       - key: AI_MODE
         value: live            # "mock" = free rule-based demo mode
       - key: AI_PROVIDER
@@ -51,3 +55,13 @@ services:
         sync: false
       - key: SMTP_FROM
         sync: false
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
+      - key: RAZORPAY_ENABLED
+        value: "false"
+      - key: RAZORPAY_LIVE_ENABLED
+        value: "false"

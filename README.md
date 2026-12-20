@@ -47,7 +47,7 @@ FastAPI backend
   │    website_service  field rules, merge+validation, template choice, completeness, whitelist
   │    validation.py    phone/time/slug/colour/URL checks, HTML/script stripping, grounding checks
   │    storage.py       object storage client (images)
-  └─ MongoDB: users · websites · products · generation_sessions · files
+  └─ MongoDB: users · customers · websites · products · generation_sessions · orders · payment_events · files
 ```
 
 **Data flow:** mic → Web Speech API → editable transcript → `POST /builder/sessions/:id/messages` → AI returns JSON `extracted` + `reply` → server validates and grounds it → merges into `collected` → computes missing fields → next question → … → `POST /generate` → AI content JSON → validation → `Website` (draft) + `Product`s → editor → `PATCH` → `POST /publish` → `GET /public/sites/:slug`.
@@ -56,11 +56,14 @@ FastAPI backend
 
 ## Database schema (MongoDB)
 
-- `users` — `id` (uuid, unique), `name`, `email` (unique), `password_hash` (bcrypt), `created_at`
+- `users` — seller identity (`id`, unique `email`, bcrypt hash, `created_at`)
+- `customers` — separate customer identity (`id`, unique `email`, bcrypt hash, session version, optional profile fields)
 - `websites` — `id`, `owner_id` (indexed with `updated_at`), `schema_version: 1`, `slug` (unique when set), `status` (`draft|published`), `template`, `business {name, category, description, phone, whatsapp, email, address{line,city,state,pincode}, language}`, `hours {open, close, holidays[]}`, `content {hero_heading, tagline, about, contact_text, cta_label, offer_text}`, `theme {primary_color, accent_color}`, `sections [{type, visible}]` (array order = page order), `seo {title, description}`, `ai_mode`, timestamps
-- `products` — `id`, `website_id` + `display_order` (indexed), `owner_id`, `name`, `description`, `price` (INR, nullable), `category`, `image_url`, `available`
+- `products` — `id`, `website_id` + `display_order` (indexed), `owner_id`, `name`, `description`, `price` (INR, nullable for drafts), `unit`, `category`, `image_url`, `available`
 - `generation_sessions` — `id`, `owner_id`, `messages[]`, `collected` (merged facts), `skipped[]`, `answered[]`, `current_field`, `status`, `website_id`, `ai_mode`, `transcript`
 - `files` — upload records (`owner_id`, `storage_path`, `content_type`, `size`, `is_deleted`)
+- `orders` — authenticated `customer_id`, store ID, immutable item name/unit/price snapshots, delivery data, totals in paise, payment and fulfillment states, response deadline
+- `payment_events` — unique Razorpay webhook event IDs for duplicate prevention
 
 **Tenant isolation:** every private query filters on `{"id": …, "owner_id": <from JWT>}` inside the database query. Another owner's record returns 404, so its existence is not leaked. The public endpoint returns only `published` sites and strips `owner_id`.
 
@@ -81,13 +84,24 @@ FastAPI backend
 | `GET /slugs/check?slug=&website_id=` | ✓ | Slug availability |
 | `POST /websites/:id/publish` `{slug}`, `POST /websites/:id/unpublish` | ✓ | Publishing |
 | `GET/POST /websites/:id/products`, `PATCH/DELETE /products/:id` | ✓ | Products |
+| `GET /seller/orders`, `GET /seller/orders/summary` | ✓ | Seller-scoped order queue, fulfillment counts, and received sales totals |
+| `PATCH /seller/orders/:id/status` `{status}` | ✓ | Validated fulfillment status transition for an order in the owner's stores |
+| `POST /seller/orders/:id/collect-cod` | ✓ | Record cash received once a delivered COD order is paid |
+| `POST /customers/register`, `POST /customers/login`, `POST /customers/logout` | – | Separate customer accounts and customer session cookie |
+| `GET /customers/session`, `GET/PATCH /customers/me` | customer cookie | Customer session and profile |
+| `POST /customers/forgot-password`, `POST /customers/reset-password` | – | Generic response and single-use emailed reset link |
+| `GET /customers/me/orders`, `GET /customers/me/orders/:id` | customer cookie | Customer-owned order history and details |
+| `POST /orders` | customer cookie | Server-priced order creation; rejects closed stores and unauthenticated requests |
+| `POST /orders/:id/access` | customer cookie + order token | Customer-owned order retrieval |
+| `POST /payments/razorpay/create-order`, `POST /payments/razorpay/verify` | customer cookie + order token | Backend-created Razorpay payment and verified capture |
+| `POST /payments/razorpay/webhook` | webhook signature | Razorpay event verification and idempotent processing |
 | `POST /uploads/image` (multipart `file`) | ✓ | Product image upload → `{url}` |
 | `GET /files/:path` | – | Serves product images (public by design, UUID paths) |
 | `GET /public/sites/:slug`, `GET /public/sitemap.xml`, `GET /health` | – | Public storefront data, sitemap, health + AI mode |
 
 ## Environment variables
 
-See `backend/.env.example` (every variable is documented) and the table in **SETUP_WINDOWS.md**.
+See `backend/.env.example`, `frontend/.env.example` and the table in **SETUP_WINDOWS.md**. Set `PUBLIC_APP_URL` to the deployed frontend origin for reset links and `VITE_API_URL` to the backend `/api` base URL for the frontend build.
 - AI: `AI_MODE=live|mock`, `AI_PROVIDER=openai|gemini|anthropic`.
 - Storage: `STORAGE_PROVIDER=local|cloudinary`.
 
@@ -114,11 +128,11 @@ Use `AI_MODE="mock"` to demo the whole flow with no AI key.
 ## Tests
 
 ```powershell
-cd backend; python -m pytest tests/test_voice2store.py   # backend must be running
-cd frontend; yarn typecheck
+cd backend; .\.venv\Scripts\python.exe -m pytest
+cd frontend; yarn vitest run; yarn typecheck; yarn build
 ```
 
-The 25 backend tests (`backend/tests/test_voice2store.py`) cover:
+Backend test modules cover:
 - registration, login and logout
 - validation and duplicate emails
 - protected routes
@@ -139,6 +153,9 @@ The 25 backend tests (`backend/tests/test_voice2store.py`) cover:
 - AI provider selection, missing keys and provider HTTP errors
 - local storage round-trip and path-traversal blocking
 - Cloudinary request signing
+- Customer login/session separation, authenticated checkout, reset-link secrecy and order isolation
+- Order snapshots, status transitions, expiration, paid-order review, and COD collection
+- Razorpay signature and payment-confirmation behavior
 
 ## Known limitations
 
@@ -146,6 +163,10 @@ The 25 backend tests (`backend/tests/test_voice2store.py`) cover:
 - The Web Speech API works best in Chrome and Edge. Hindi accuracy varies, which is why the transcript is editable. There is no server STT fallback yet.
 - The rate limiter is in-memory (per process). It should move to Redis for multiple instances.
 - Opening-hours supports a single daily window plus weekly closed days, not per-day schedules.
+- Razorpay Checkout remains disabled in the storefront pending a deployed sandbox checkout/webhook verification. Set test credentials and verify the full flow before enabling online checkout.
+- Customer reset links and order email updates need configured SMTP settings and `PUBLIC_APP_URL`. Delivery is best-effort and does not alter persisted order/payment records.
+- WhatsApp remains a customer handoff. The app cannot verify that the customer sent the message or that the seller accepted the order.
+- Seller response deadlines are enforced by the backend worker and atomic Mongo updates; displayed countdowns and notifications use browser polling.
 
 ## Roadmap
 

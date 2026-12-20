@@ -1,5 +1,20 @@
 
-const BASE = "https://voice2store-api.onrender.com/api";
+export const PRODUCTION_API_BASE = "https://voice2store-api.onrender.com/api";
+
+/**
+ * Vite embeds VITE_API_URL at build time. Ignore localhost and same-origin API paths in
+ * production so a copied local env setting cannot send real storefront traffic to a visitor's PC.
+ */
+export function resolveApiBase(configured: string | undefined, production: boolean): string {
+  const value = configured?.trim().replace(/\/+$/, "");
+  if (!production) return value || "/api";
+  if (!value || value.startsWith("/") || /^https?:\/\/(?:localhost|127(?:\.\d{1,3}){3}|\[::1\])(?::\d+)?(?:\/|$)/i.test(value)) {
+    return PRODUCTION_API_BASE;
+  }
+  return value;
+}
+
+const BASE = resolveApiBase(import.meta.env.VITE_API_URL, import.meta.env.PROD);
 
 export class ApiError extends Error {
   status: number;
@@ -14,6 +29,7 @@ export class ApiError extends Error {
 }
 
 type JsonBody = unknown;
+type RequestBody = JsonBody | FormData;
 
 export type TokenGetter = () => Promise<string | null | undefined>;
 
@@ -26,11 +42,12 @@ export function setAuthTokenGetter(getter: TokenGetter | null): void {
 async function request<T>(
   method: string,
   path: string,
-  body?: JsonBody
+  body?: RequestBody
 ): Promise<T> {
   const headers: Record<string, string> = {};
+  const multipart = typeof FormData !== "undefined" && body instanceof FormData;
 
-  if (body !== undefined) {
+  if (body !== undefined && !multipart) {
     headers["Content-Type"] = "application/json";
   }
 
@@ -44,7 +61,7 @@ async function request<T>(
     method,
     headers,
     credentials: "include",
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body === undefined ? undefined : multipart ? body : JSON.stringify(body),
   });
 
   if (!res.ok) {
@@ -71,3 +88,5 @@ export const apiPatch = <T>(path: string, body?: JsonBody) =>
 
 export const apiDelete = <T>(path: string) =>
   request<T>("DELETE", path);
+
+export const apiUpload = <T>(path: string, body: FormData) => request<T>("POST", path, body);

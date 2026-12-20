@@ -28,8 +28,8 @@ CATEGORY_WORDS = {
     "medical": ["medical", "chemist", "pharmacy", "medicine"],
 }
 PALETTES = {
-    "electronics": ("#0284C7", "#38BDF8"), "grocery": ("#15803D", "#C2410C"),
-    "clothing": ("#78350F", "#1C1917"), "bakery": ("#D97706", "#9A3412"),
+    "electronics": ("#F28C28", "#64B5D5"), "grocery": ("#1F6B4F", "#B86132"),
+    "clothing": ("#713F3E", "#A8805B"), "bakery": ("#85452F", "#C17A3D"),
 }
 COLOR_WORDS = {
     "green": "#15803D", "hara": "#15803D", "blue": "#2563EB", "neela": "#2563EB", "red": "#DC2626", "laal": "#DC2626",
@@ -97,12 +97,19 @@ def _days(text: str) -> list[str]:
 
 
 def _parse_products(segment: str) -> list[dict]:
+    category = re.search(r"\bcategory\s*[:=-]?\s*([^,;\n]+)", segment, re.I)
+    description = re.search(r"\bdescription\s*[:=-]?\s*([^;\n]+)", segment, re.I)
     items = re.split(r",|\band\b|\baur\b|&|\n|;", segment)
     out = []
     for raw in items:
         item = raw.strip(" .")
-        if not item:
+        if not item or re.match(r"^(category|description)\b", item, re.I):
             continue
+        unit = None
+        unit_match = re.search(r"\b(?:per\s+)?(kilograms?|kg|grams?|g|litres?|liters?|l|ml|pieces?|pcs|packs?|packets?|dozen)\b", item, re.I)
+        if unit_match:
+            unit = unit_match.group(1)
+            item = (item[:unit_match.start()] + item[unit_match.end():]).strip(" -:@.")
         price = None
         pm = re.search(r"(?:₹|rs\.?|inr)\s*(\d[\d,]*)|(\d[\d,]*)\s*(?:rs\b|rupees?|rupaye|₹|/-)", item, re.I) \
             or re.search(r"\s(\d{2,}[\d,]*)\s*$", item)
@@ -112,7 +119,9 @@ def _parse_products(segment: str) -> list[dict]:
         item = re.sub(r"^(main|mai|hum|we|i|bhi|also|sirf|only)\s+", "", item, flags=re.I)
         item = re.sub(r"\s+(bhi|wagera|etc)$", "", item, flags=re.I).strip()
         if 1 < len(item) <= 60:
-            out.append({"name": item[0].upper() + item[1:], "price": price, "category": None})
+            out.append({"name": item[0].upper() + item[1:], "price": price, "unit": unit,
+                        "category": category.group(1).strip(" .") if category else None,
+                        "description": description.group(1).strip(" .") if description else None})
     return out[:20]
 
 
@@ -146,7 +155,7 @@ QUESTIONS = {
     "en": {
         "name": "What is the name of your shop?",
         "category": "What kind of shop is it — grocery, electronics, clothing, bakery or something else?",
-        "products": "What are the main products you sell? You can mention prices too, e.g. 'Atta 5kg 250 rupees'.",
+        "products": "Add all the items you want to list in the product form. First choose how many items; each row has a name, price, selling unit, category, photo, and description.",
         "phone": "Which phone number should customers call?",
         "address": "What is your shop's address — area and city?",
         "hours": "What time does your shop open and close?",
@@ -157,7 +166,7 @@ QUESTIONS = {
     "hinglish": {
         "name": "Aapki dukaan ka naam kya hai?",
         "category": "Aapki dukaan kis cheez ki hai — kirana, electronics, kapde, bakery ya kuch aur?",
-        "products": "Aap kya-kya bechte hain? Chahein to daam bhi batayein, jaise 'Atta 5kg 250 rupaye'.",
+        "products": "Product form mein jitne items list karne hain unki ginti chunein. Har row mein naam, daam, unit, category, photo aur description alag se bharein.",
         "phone": "Customers kis number par call karein?",
         "address": "Dukaan ka address kya hai — area aur city?",
         "hours": "Dukaan kitne baje khulti aur kitne baje band hoti hai?",
@@ -172,6 +181,17 @@ ACK = {"en": "Got it.", "hinglish": "Theek hai, noted.", "hi": "Theek hai, noted
 
 def question_for(field: str | None, lang: str, collected: dict) -> str:
     q = QUESTIONS.get(lang, QUESTIONS["en"])
+    if field == "products" and collected.get("products"):
+        incomplete = next((p for p in collected["products"] if not (p.get("price") and p.get("unit") and p.get("category") and p.get("description"))), None)
+        if incomplete:
+            missing = []
+            if not incomplete.get("price"): missing.append("exact selling price")
+            if not incomplete.get("unit"): missing.append("unit (such as litre, kg, or piece)")
+            if not incomplete.get("category"): missing.append("category")
+            if not incomplete.get("description"): missing.append("a short description using your own words")
+            if lang == "en":
+                return f"For {incomplete['name']}, please tell me the {', '.join(missing)}. After generation, upload its product photo in Products."
+            return f"{incomplete['name']} ke liye {', '.join(missing)} batayein. Website banne ke baad Products mein iski photo upload karein."
     return q.get(field or "done", q["done"]).replace("{phone}", collected.get("phone") or "your phone number")
 
 
@@ -194,6 +214,20 @@ class MockProvider:
             if current_field != "whatsapp" or not collected.get("phone"):
                 ex.setdefault("phone", phone)
         prods = _products(t, current_field == "products")
+        if current_field == "products" and collected.get("products"):
+            known = next((p for p in collected["products"] if not (p.get("price") and p.get("unit") and p.get("category") and p.get("description"))), None)
+            if known:
+                details: dict[str, Any] = {"name": known["name"]}
+                price_match = re.search(r"(?:₹|rs\.?|inr)\s*(\d[\d,]*(?:\.\d+)?)|(\d[\d,]*(?:\.\d+)?)\s*(?:rs\b|rupees?|rupaye|₹)", t, re.I)
+                if price_match:
+                    details["price"] = float((price_match.group(1) or price_match.group(2)).replace(",", ""))
+                unit_match = re.search(r"\b(kg|kilograms?|g|grams?|litres?|liters?|l|ml|pieces?|pcs|packs?|packets?|dozen)\b", t, re.I)
+                if unit_match: details["unit"] = unit_match.group(1)
+                desc_match = re.search(r"(?:description|described as|it is)\s*[:,-]?\s*(.+)$", t, re.I)
+                if desc_match: details["description"] = desc_match.group(1).strip(" .")
+                category_match = re.search(r"(?:category|in the)\s+([a-z][a-z -]{1,30})", t, re.I)
+                if category_match: details["category"] = category_match.group(1).strip(" .")
+                prods = [details]
         if prods:
             ex["products"] = prods
         o, c2 = _hours(t)
@@ -237,7 +271,7 @@ class MockProvider:
             "seo_title": f"{name}{' in ' + city if city else ''} | {cat.title()} Shop"[:60],
             "seo_description": f"{name}: {listed}. Opening hours, contact and location."[:155],
             "primary_color": p, "accent_color": a,
-            "product_descriptions": {n: f"{n} available at {name}." for n in [p_["name"] for p_ in info.get("products", [])]},
+            "product_descriptions": {},
         }
 
     async def regenerate(self, section: str, website: dict, products: list[dict]) -> dict:

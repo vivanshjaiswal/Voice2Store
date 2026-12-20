@@ -1,121 +1,34 @@
-import { CakeSlice, Clock, MapPin, Phone, Sparkles } from "lucide-react";
+﻿import { ArrowRight, ArrowUpRight, CakeSlice, Clock3, MapPin, Phone, Search, Wheat } from "lucide-react";
 import type { StoreData } from "@/types";
-import { addressText, holidaysText, inr, mapsLink, priceWithUnit, shopWhatsApp, telLink, time12 } from "@/lib/format";
-import { AddToCartButton, CategoryChips, CustomerCart, EmptyProducts, PoweredBy, ProductImage, WhatsAppFab, renderSections, themeVars, useCategoryFilter } from "./shared";
+import { addressText, holidaysText, hoursText, openNow, priceWithUnit, shopWhatsApp, telLink } from "@/lib/format";
+import { AddToCartButton, CategoryChips, CustomerAccountLink, CustomerCart, CustomerOrdersLink, EmptyProducts, PoweredBy, ProductDetailLink, ProductImage, StoreCatalogLink, WhatsAppFab, renderSections, themeVars, useCategoryFilter, useProductSearch, type StorefrontView } from "./shared";
 
-/** Artisan Oven — warm, soft, menu-board. Lora serif, rounded shapes, "today's special", dotted-leader menu. */
-export default function BakeryTemplate({ data }: { data: StoreData }) {
+/** Hearth & Crumb: a warm patisserie menu with story-led discovery and clear ordering. */
+export default function BakeryTemplate({ data, view = "home" }: { data: StoreData; view?: StorefrontView }) {
   const { website: w, products } = data;
   const { categories, active, setActive, shown } = useCategoryFilter(products);
+  const { query, setQuery, searched } = useProductSearch(shown);
+  const feature = products.find((product) => product.image_url);
   const wa = shopWhatsApp(w);
-  const special = products.find((p) => p.available);
+  const isOpen = openNow(w.hours);
+  const menuHref = w.slug ? `/s/${encodeURIComponent(w.slug)}/products` : "#menu";
 
-  return (
-    <div className="shop shop-bakery @container min-h-full bg-[#FFF9F3] font-sans text-[#451A03]" style={themeVars(w)}>
-      <header data-testid="storefront-header" className="sticky top-0 z-20 bg-[#FFF9F3]/95 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-4">
-          <span className="grid size-11 place-items-center rounded-full bg-[var(--p)] text-white"><CakeSlice className="size-5" /></span>
-          <p className="font-artisan text-xl font-semibold italic">{w.business.name}</p>
-          {w.business.phone && (
-            <a data-testid="storefront-call-button" href={telLink(w.business.phone)} className="ml-auto inline-flex items-center gap-1.5 rounded-full border-2 border-[#F2DACA] bg-white px-4 py-2 text-xs font-semibold">
-              <Phone className="size-3.5" /> Call
-            </a>
-          )}
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-5xl px-4">
-        {renderSections(w, {
-          hero: () => (
-            <section data-testid="storefront-hero" data-shop-hero="" className="relative mt-2 overflow-hidden rounded-[2rem] bg-[#FEF3C7] px-6 py-12 @3xl:px-12 @3xl:py-16">
-              <div className="grid items-center gap-8 @3xl:grid-cols-[1.3fr_1fr]">
-                <div>
-                  <p className="font-artisan text-sm italic text-[#92400E]">Freshly baked · {w.business.address.city ?? "near you"}</p>
-                  <h1 className="mt-3 font-artisan text-4xl font-semibold leading-tight @3xl:text-6xl">{w.content.hero_heading}</h1>
-                  {w.content.tagline && <p className="mt-4 text-[#78350F]">{w.content.tagline}</p>}
-                  {wa && <a href={wa} target="_blank" rel="noopener noreferrer" data-testid="storefront-hero-cta" className="mt-7 inline-flex rounded-full bg-[var(--p)] px-7 py-3.5 text-sm font-semibold text-white shadow-md shadow-amber-700/20 hover:opacity-90">{w.content.cta_label}</a>}
-                </div>
-                {special && (
-                  <div className="rotate-1 rounded-3xl bg-white p-4 shadow-xl shadow-amber-900/10">
-                    {special.image_url
-                      ? <ProductImage product={special} className="aspect-[4/3] w-full rounded-2xl bg-[#F2DACA]/40" />
-                      : <div className="grid h-20 place-items-center rounded-2xl bg-[#FEF3C7]" aria-hidden><CakeSlice className="size-8 text-[#B45309]" /></div>}
-                    <p className="mt-3 flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-[var(--p)]"><Sparkles className="size-3.5" /> Today's pick</p>
-                    <p className="font-artisan text-lg font-semibold">{special.name}</p>
-                    {priceWithUnit(special.price, special.unit) && <p className="text-sm font-bold text-[#B45309]">{priceWithUnit(special.price, special.unit)}</p>}
-                  </div>
-                )}
-              </div>
-            </section>
-          ),
-          offers: () => w.content.offer_text ? (
-            <section data-testid="storefront-offers" className="mx-auto mt-6 w-fit rounded-full bg-[var(--a)] px-6 py-2.5 text-center text-sm font-semibold text-white">{w.content.offer_text}</section>
-          ) : null,
-          about: () => w.content.about ? (
-            <section data-testid="storefront-about" className="mx-auto max-w-2xl py-14 text-center">
-              <h2 className="font-artisan text-3xl font-semibold italic">From our oven to you</h2>
-              <p className="mt-4 text-lg leading-relaxed text-[#78350F]">{w.content.about}</p>
-            </section>
-          ) : null,
-          products: () => (
-            <section id="menu" data-testid="storefront-products" className="rounded-[2rem] border border-[#F2DACA] bg-white p-3 @xl:p-6 @3xl:p-10">
-              <h2 className="text-center font-artisan text-3xl font-semibold">Our menu</h2>
-              <CategoryChips className="mt-4 justify-center" categories={categories} active={active} setActive={setActive}
-                chipClass="rounded-full bg-[#FEF3C7] px-4 py-1.5 text-sm font-medium text-[#78350F] hover:bg-[#F2DACA]"
-                activeClass="!bg-[var(--p)] !text-white" />
-              {shown.length === 0 ? <EmptyProducts className="mt-6 border-[#F2DACA]" /> : (
-                <ul className="mt-8 grid gap-4 @3xl:grid-cols-2">
-                  {shown.map((p) => (
-                    <li key={p.id} data-testid={`product-card-${p.id}`} data-product="" className={`flex gap-3 rounded-2xl border border-[#F2DACA] bg-[#fffcf8] p-3 @xl:p-5 ${p.available ? "" : "opacity-55"}`}>
-                      <ProductImage product={p} className="size-12 shrink-0 @xl:size-16 rounded-full bg-[#FEF3C7]" placeholderClass="font-artisan text-[#B45309]" />
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-baseline gap-2">
-                          <h3 className="font-artisan text-lg font-semibold">{p.name}</h3>
-                          <span className="mb-1 flex-1 border-b-2 border-dotted border-[#FCD34D]" aria-hidden />
-                          <span className="font-semibold text-[#B45309]">{p.available ? (priceWithUnit(p.price, p.unit) ?? "Ask") : "Sold out"}</span>
-                        </div>
-                        {p.description && <p className="text-sm text-[#78350F]">{p.description}</p>}
-                        {wa && p.available && <a href={shopWhatsApp(w, p.name) ?? "#"} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-xs font-semibold text-[var(--p)] hover:underline">Order this on WhatsApp</a>}
-                        <AddToCartButton product={p} className="mt-2" />
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          ),
-          hours: () => (
-            <section data-testid="storefront-hours" className="mt-10 flex flex-wrap items-center justify-center gap-3 text-center">
-              <span className="inline-flex items-center gap-2 rounded-full bg-[#451A03] px-5 py-3 text-sm font-semibold text-[#FEF3C7]">
-                <Clock className="size-4" /> {w.hours.open && w.hours.close ? `Fresh from ${time12(w.hours.open)} to ${time12(w.hours.close)}` : "Call us for today's timings"}
-              </span>
-              <span className="rounded-full border-2 border-[#F2DACA] bg-white px-5 py-3 text-sm font-medium">{holidaysText(w.hours)}</span>
-            </section>
-          ),
-          location: () => addressText(w) ? (
-            <section data-testid="storefront-location" className="mt-4 flex flex-col items-center gap-2 text-center">
-              <p className="flex items-center gap-2 font-artisan text-lg italic"><MapPin className="size-4 text-[var(--p)]" />{addressText(w)}</p>
-              {mapsLink(w) && <a href={mapsLink(w)!} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-[var(--p)] underline underline-offset-4">Get directions</a>}
-            </section>
-          ) : null,
-          contact: () => (
-            <section data-testid="storefront-contact" className="my-12 rounded-[2rem] bg-[var(--p)] px-6 py-10 text-center text-white">
-              <h2 className="font-artisan text-3xl font-semibold italic">Planning a celebration?</h2>
-              <p className="mx-auto mt-2 max-w-md text-white/90">{w.content.contact_text || "Message us for custom orders and today's fresh bakes."}</p>
-              <div className="mt-6 flex flex-wrap justify-center gap-3">
-                {wa && <a href={wa} target="_blank" rel="noopener noreferrer" className="rounded-full bg-white px-6 py-3 text-sm font-semibold text-[#451A03]">{w.content.cta_label}</a>}
-                {w.business.phone && <a href={telLink(w.business.phone)} className="rounded-full border-2 border-white/60 px-6 py-3 text-sm font-semibold">Call {w.business.phone}</a>}
-              </div>
-            </section>
-          ),
-        })}
-      </main>
-      <WhatsAppFab website={w} label="Order on WhatsApp" />
-      <CustomerCart website={w} />
-      <footer className="py-8 text-center text-[#92400E]">
-        <p className="font-artisan italic">{w.business.name}</p>
-        <PoweredBy className="mt-1" />
-      </footer>
-    </div>
-  );
+  return <div className="shop store-ui shop-bakery @container min-h-screen bg-[var(--store-bg)] font-[var(--store-font)] text-[var(--store-text)] antialiased" style={themeVars(w)} data-store-theme="bakery" data-store-id={w.id}>
+    <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 bg-[var(--button-bg)] px-4 py-2.5 text-center text-xs font-semibold text-[var(--button-fg)]"><span className={`size-2 rounded-full ${isOpen === false ? "bg-[var(--store-status-warning-fg)]" : "bg-[var(--store-status-success-fg)]"}`} /><span>{isOpen === null ? "Ask us what just came out of the oven" : isOpen ? `Open today · ${hoursText(w.hours) ?? "Visit us"}` : "We’re away from the oven right now"}</span></div>
+    <header data-testid="storefront-header" className="sticky top-0 z-20 border-b border-[var(--store-border)] bg-[var(--store-surface)]/95 backdrop-blur-xl"><div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3 sm:px-6"><a href={w.slug ? `/s/${encodeURIComponent(w.slug)}` : "#"} className="flex min-w-0 items-center gap-3" aria-label={`${w.business.name} home`}><span className="grid size-11 shrink-0 place-items-center rounded-full bg-[var(--button-bg)] text-[var(--button-fg)]"><CakeSlice className="size-5" aria-hidden /></span><span className="min-w-0"><span className="block truncate font-[var(--store-heading-font)] text-xl font-semibold">{w.business.name}</span><span className="block truncate text-xs text-[var(--store-muted)]">{w.business.address.city || "Baked fresh, shared with care"}</span></span></a><nav className="ml-auto flex flex-wrap items-center justify-end gap-1.5" aria-label="Store navigation">{w.business.phone && <a data-testid="storefront-call-button" href={telLink(w.business.phone)} className="store-secondary-action hidden sm:inline-flex"><Phone className="size-4" aria-hidden />Call</a>}<StoreCatalogLink website={w} catalogOnly={view === "catalog"} className="store-secondary-action" /><CustomerAccountLink website={w} className="store-secondary-action" /><CustomerOrdersLink website={w} className="store-secondary-action" /></nav></div></header>
+    <main className="mx-auto max-w-7xl px-4 pb-28 sm:px-6">
+      {view === "catalog" && <div className="py-8 text-center"><p className="font-[var(--store-heading-font)] text-sm italic text-[var(--store-muted)]">{w.business.name}</p><h1 className="mt-1 font-[var(--store-heading-font)] text-4xl font-semibold sm:text-5xl">The bakehouse menu</h1></div>}
+      {renderSections(w, {
+        hero: () => <section data-testid="storefront-hero" data-shop-hero="" className="mt-6 grid overflow-hidden rounded-[28px] border border-[var(--store-border)] bg-[var(--store-raised)] @3xl:mt-9 @3xl:grid-cols-[1fr_.92fr]"><div className="flex flex-col justify-center px-6 py-9 sm:px-10 sm:py-12 @3xl:px-14 @3xl:py-16"><p className="inline-flex w-fit items-center gap-2 rounded-full border border-[var(--store-border)] bg-[var(--store-surface)] px-3.5 py-2 font-[var(--store-heading-font)] text-sm italic"><Wheat className="size-4 text-[var(--p)]" aria-hidden />Handmade in small batches</p><h1 className="mt-6 max-w-2xl font-[var(--store-heading-font)] text-4xl font-semibold leading-[1.05] tracking-[-0.035em] sm:text-5xl @3xl:text-6xl">{w.content.hero_heading}</h1>{w.content.tagline && <p className="mt-4 max-w-xl text-base leading-7 text-[var(--store-muted)] sm:text-lg">{w.content.tagline}</p>}<div className="mt-7 flex flex-wrap gap-3"><a href={menuHref} className="store-primary-action">Explore the menu <ArrowRight className="size-4" aria-hidden /></a>{wa && <a href={wa} target="_blank" rel="noopener noreferrer" data-testid="storefront-hero-cta" className="store-secondary-action"><Phone className="size-4" aria-hidden />{w.content.cta_label}</a>}</div>{categories.length > 0 && <div className="mt-5 flex flex-wrap gap-2" aria-label="Menu categories">{categories.slice(0, 5).map((category) => <a key={category} href={menuHref} className="store-category-chip">{category}</a>)}</div>}<div className="mt-8 flex flex-wrap gap-x-5 gap-y-3 border-t border-[var(--store-border)] pt-5 text-sm text-[var(--store-muted)]"><span className="inline-flex items-center gap-2"><Clock3 className="size-4 text-[var(--p)]" aria-hidden />{hoursText(w.hours) || "Call for today’s hours"}</span>{w.business.address.city && <span className="inline-flex items-center gap-2"><MapPin className="size-4 text-[var(--p)]" aria-hidden />{w.business.address.city}</span>}</div></div><div className="relative min-h-64 overflow-hidden bg-[var(--store-surface)] @3xl:min-h-[32rem]">{feature ? <ProductImage product={feature} className="absolute inset-0 size-full object-cover" placeholderClass="text-[var(--p)]" /> : <div className="absolute inset-0 grid place-items-center"><CakeSlice className="size-32 text-[var(--p)] opacity-35" aria-hidden /></div>}<div className="absolute inset-0 bg-gradient-to-t from-[var(--store-text)]/90 via-[var(--store-text)]/10 to-transparent" /><div className="absolute inset-x-0 bottom-0 p-6 text-[var(--store-surface)] sm:p-8"><p className="font-[var(--store-heading-font)] text-sm italic opacity-80">A little something from our kitchen</p><p className="mt-1 font-[var(--store-heading-font)] text-2xl font-semibold">{feature?.name || "Made fresh for your table"}</p>{feature && <p className="mt-2 font-medium">{priceWithUnit(feature.price, feature.unit) ?? "Ask for today’s price"}</p>}</div></div></section>,
+        offers: () => w.content.offer_text ? <section data-testid="storefront-offers" className="my-5 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 rounded-2xl border border-[var(--store-border)] bg-[var(--store-surface)] px-5 py-4 text-center"><CakeSlice className="size-5 text-[var(--p)]" aria-hidden /><p className="font-[var(--store-heading-font)] text-lg italic">{w.content.offer_text}</p></section> : null,
+        products: () => <section id="menu" data-testid="storefront-products" className="scroll-mt-24 py-10 sm:py-14"><div className="text-center"><p className="font-[var(--store-heading-font)] text-sm italic text-[var(--store-muted)]">Freshly made, ready to share</p><h2 className="mt-1 font-[var(--store-heading-font)] text-4xl font-semibold sm:text-5xl">The bakehouse menu</h2><p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-[var(--store-muted)]">Browse the cakes, breads and treats prepared by {w.business.name}.</p></div><label className="relative mx-auto mt-6 block max-w-xl"><Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-[var(--store-muted)]" aria-hidden /><input type="search" aria-label="Search products" placeholder="Search cakes, breads and more" value={query} onChange={(event) => setQuery(event.target.value)} className="store-search-input pl-11" /></label><CategoryChips categories={categories} active={active} setActive={setActive} className="mt-4 flex-nowrap justify-center overflow-x-auto pb-1" chipClass="store-category-chip" activeClass="store-category-chip-active" />{searched.length === 0 ? <EmptyProducts className="mt-7 border-[var(--store-border)] text-[var(--store-muted)]" /> : <ul className="mt-7 grid grid-cols-1 gap-4 @xs:grid-cols-2 @3xl:grid-cols-3">{searched.map((product) => <li key={product.id} data-testid={`product-card-${product.id}`} data-product="" className="store-product-card group overflow-hidden"><div className="relative overflow-hidden bg-[var(--store-raised)]"><ProductImage product={product} className="aspect-[4/3] w-full object-cover transition-transform duration-500 group-hover:scale-[1.035]" placeholderClass="text-[var(--p)]" />{product.category && <span className="absolute left-3 top-3 rounded-full bg-[var(--store-surface)]/95 px-3 py-1 text-xs font-semibold text-[var(--store-text)]">{product.category}</span>}</div><div className="p-4 sm:p-5"><div className="flex items-start justify-between gap-3"><div><ProductDetailLink website={w} productId={product.id} className="block hover:underline underline-offset-4"><h3 className="font-[var(--store-heading-font)] text-xl font-semibold leading-tight">{product.name}</h3></ProductDetailLink>{product.description && <p className="mt-2 line-clamp-2 text-sm leading-6 text-[var(--store-muted)]">{product.description}</p>}</div><p className="shrink-0 font-semibold">{priceWithUnit(product.price, product.unit) ?? "Ask"}</p></div><div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--store-border)] pt-3"><span className={`text-xs font-medium ${product.available ? "text-[var(--store-status-success-fg)]" : "text-[var(--store-status-danger-fg)]"}`}>{product.available ? "Baked today" : "Currently unavailable"}</span><AddToCartButton product={product} className="store-add-action" /></div>{wa && product.available && <a href={shopWhatsApp(w, product.name) ?? "#"} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[var(--store-link)] hover:underline">Ask about this bake <ArrowUpRight className="size-3.5" aria-hidden /></a>}</div></li>)}</ul>}</section>,
+        about: () => w.content.about ? <section data-testid="storefront-about" className="mx-auto max-w-3xl border-y border-[var(--store-border)] py-10 text-center sm:py-14"><p className="font-[var(--store-heading-font)] text-sm italic text-[var(--p)]">A note from our kitchen</p><h2 className="mt-2 font-[var(--store-heading-font)] text-3xl font-semibold">Made to bring people together</h2><p className="mt-4 text-base leading-7 text-[var(--store-muted)]">{w.content.about}</p></section> : null,
+        hours: () => <section data-testid="storefront-hours" className="grid gap-4 py-8 @2xl:grid-cols-2"><div className="rounded-2xl bg-[var(--button-bg)] p-6 text-[var(--button-fg)]"><Clock3 className="size-5" aria-hidden /><p className="mt-4 text-sm opacity-80">Fresh from the oven</p><p className="mt-1 font-[var(--store-heading-font)] text-2xl font-semibold">{hoursText(w.hours) || "Call for today’s hours"}</p></div><div className="rounded-2xl border border-[var(--store-border)] bg-[var(--store-surface)] p-6"><p className="text-sm text-[var(--store-muted)]">Weekly closing day</p><p className="mt-2 font-[var(--store-heading-font)] text-2xl font-semibold">{holidaysText(w.hours)}</p></div></section>,
+        location: () => addressText(w) ? <section data-testid="storefront-location" className="flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--store-border)] bg-[var(--store-surface)] p-5"><MapPin className="size-5 shrink-0 text-[var(--p)]" aria-hidden /><p className="min-w-0 flex-1 text-sm font-medium">{addressText(w)}</p><a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addressText(w)!)}`} target="_blank" rel="noopener noreferrer" className="store-secondary-action">Directions <ArrowUpRight className="size-4" aria-hidden /></a></section> : null,
+        contact: () => <section id="contact" data-testid="storefront-contact" className="my-9 grid gap-5 rounded-[24px] border border-[var(--store-border)] bg-[var(--store-raised)] p-6 sm:p-9 @3xl:grid-cols-[1fr_auto] @3xl:items-center"><div><p className="font-[var(--store-heading-font)] text-sm italic text-[var(--p)]">For the moments worth celebrating</p><h2 className="mt-1 font-[var(--store-heading-font)] text-3xl font-semibold">Made-to-order treats start with a conversation</h2><p className="mt-2 max-w-2xl text-[var(--store-muted)]">{w.content.contact_text || "Ask us about custom orders and what is fresh today."}</p></div><div className="flex flex-wrap gap-3">{wa && <a href={wa} target="_blank" rel="noopener noreferrer" className="store-primary-action">{w.content.cta_label}<ArrowRight className="size-4" aria-hidden /></a>}{w.business.phone && <a href={telLink(w.business.phone)} className="store-secondary-action"><Phone className="size-4" aria-hidden />Call</a>}</div></section>,
+      }, view)}
+    </main>
+    <WhatsAppFab website={w} label="Ask the bakehouse" /><CustomerCart website={w} />
+    <footer className="border-t border-[var(--store-border)] bg-[var(--store-surface)]"><div className="mx-auto flex max-w-7xl flex-col items-center gap-2 px-4 py-8 text-center"><CakeSlice className="size-5 text-[var(--p)]" aria-hidden /><p className="font-[var(--store-heading-font)] text-xl font-semibold">{w.business.name}</p><span className="text-xs text-[var(--store-muted)]">{addressText(w) || "Baked fresh, shared with care"}</span><PoweredBy /></div></footer>
+  </div>;
 }

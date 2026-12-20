@@ -1,123 +1,37 @@
+﻿import { ArrowRight, ArrowUpRight, MapPin, Phone, Search, Sparkles } from "lucide-react";
 import type { StoreData } from "@/types";
-import { addressText, holidaysText, hoursText, inr, mapsLink, priceWithUnit, shopWhatsApp, telLink } from "@/lib/format";
-import { AddToCartButton, CategoryChips, CustomerCart, EmptyProducts, PoweredBy, ProductImage, WhatsAppFab, renderSections, themeVars, useCategoryFilter } from "./shared";
+import { addressText, holidaysText, hoursText, openNow, priceWithUnit, shopWhatsApp, telLink } from "@/lib/format";
+import { AddToCartButton, CategoryChips, CustomerAccountLink, CustomerCart, CustomerOrdersLink, EmptyProducts, PoweredBy, ProductDetailLink, ProductImage, StoreCatalogLink, WhatsAppFab, renderSections, themeVars, useCategoryFilter, useProductSearch, type StorefrontView } from "./shared";
 
-/** Boutique — editorial lookbook. Playfair serif, ivory canvas, asymmetric portrait cards, thin rules. */
-export default function ClothingTemplate({ data }: { data: StoreData }) {
+/** Atelier: an editorial boutique lookbook built around the owner's actual products. */
+export default function ClothingTemplate({ data, view = "home" }: { data: StoreData; view?: StorefrontView }) {
   const { website: w, products } = data;
   const { categories, active, setActive, shown } = useCategoryFilter(products);
+  const { query, setQuery, searched } = useProductSearch(shown);
+  const feature = products.find((product) => product.image_url);
   const wa = shopWhatsApp(w);
-  const heroImg = products.find((p) => p.image_url);
+  const isOpen = openNow(w.hours);
+  const catalogHref = w.slug ? `/s/${encodeURIComponent(w.slug)}/products` : "#collection";
+  const specialties = categories.length ? categories.slice(0, 4) : [w.business.description || w.business.category.replaceAll("_", " ")];
 
-  return (
-    <div className="shop shop-clothing @container min-h-full bg-[#FAF7F2] font-instrument text-[#1C1917]" style={themeVars(w)}>
-      <header data-testid="storefront-header" className="sticky top-0 z-20 border-b border-[#E7E5E4] bg-[#fbf6f1]/95 backdrop-blur">
-        <div className="mx-auto max-w-6xl px-4 py-6 text-center">
-          <p className="text-[10px] uppercase tracking-[0.35em] text-[#57534E]">{w.business.category.replace("_", " ")}{w.business.address.city ? ` · ${w.business.address.city}` : ""}</p>
-          <p className="mt-2 font-editorial text-3xl font-semibold @3xl:text-4xl">{w.business.name}</p>
-          <nav className="mt-4 flex justify-center gap-6 text-[11px] uppercase tracking-[0.25em] text-[#57534E]">
-            <a href="#collection" className="hover:text-[#1C1917]">Collection</a>
-            <a href="#visit" className="hover:text-[#1C1917]">Visit</a>
-            {w.business.phone && <a data-testid="storefront-call-button" href={telLink(w.business.phone)} className="hover:text-[#1C1917]">Call</a>}
-          </nav>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-6xl px-4">
-        {renderSections(w, {
-          hero: () => (
-            <section data-testid="storefront-hero" data-shop-hero="" className="grid items-center gap-8 py-12 @3xl:grid-cols-12 @3xl:py-20">
-              <div className="@3xl:col-span-7">
-                <a href="#collection" className="mb-5 inline-block border-b pb-1 text-xs font-semibold uppercase tracking-[0.16em]">Explore collection &darr;</a>
-                <h1 className="font-editorial text-4xl font-medium leading-[1.05] @3xl:text-6xl">{w.content.hero_heading}</h1>
-                {w.content.tagline && <p className="mt-5 max-w-lg font-editorial text-lg italic text-[#57534E]">{w.content.tagline}</p>}
-                {wa && <a href={wa} target="_blank" rel="noopener noreferrer" data-testid="storefront-hero-cta" className="mt-8 inline-block border-b-2 border-[var(--p)] pb-1 text-sm font-semibold uppercase tracking-[0.2em] text-[var(--p)] hover:opacity-80">{w.content.cta_label}</a>}
-              </div>
-              <div className="portrait overflow-hidden @3xl:col-span-5">
-                {heroImg ? <ProductImage product={heroImg} className="aspect-[3/4] w-full" />
-                  : <div className="grid aspect-[3/4] w-full place-items-center bg-[var(--p)] font-editorial text-8xl text-white/90">{w.business.name.charAt(0)}</div>}
-              </div>
-            </section>
-          ),
-          about: () => w.content.about ? (
-            <section data-testid="storefront-about" className="grid gap-6 border-t border-[#E7E5E4] py-14 @3xl:grid-cols-12">
-              <h2 className="font-editorial text-3xl @3xl:col-span-4">Our story</h2>
-              <p className="text-lg leading-relaxed text-[#57534E] first-letter:float-left first-letter:mr-2 first-letter:font-editorial first-letter:text-6xl first-letter:leading-none first-letter:text-[var(--p)] @3xl:col-span-8">{w.content.about}</p>
-            </section>
-          ) : null,
-          offers: () => w.content.offer_text ? (
-            <section data-testid="storefront-offers" className="border-y border-[var(--p)] py-4 text-center font-editorial text-xl italic">{w.content.offer_text}</section>
-          ) : null,
-          products: () => (
-            <section id="collection" data-testid="storefront-products" className="border-t border-[#E7E5E4] py-14">
-              <div className="flex flex-wrap items-baseline justify-between gap-4">
-                <h2 className="font-editorial text-4xl">The collection</h2>
-                <CategoryChips categories={categories} active={active} setActive={setActive}
-                  chipClass="border-b border-transparent pb-0.5 text-xs uppercase tracking-[0.2em] text-[#57534E] hover:text-[#1C1917]"
-                  activeClass="!border-[#1C1917] !text-[#1C1917]" />
-              </div>
-              {shown.length === 0 ? <EmptyProducts className="mt-8 border-[#D6D3D1]" /> : (
-                <div className="mt-8 grid grid-cols-1 @xs:grid-cols-2 gap-x-4 gap-y-10 @3xl:grid-cols-3 @3xl:gap-x-8">
-                  {shown.map((p, i) => (
-                    <article key={p.id} data-testid={`product-card-${p.id}`} data-product="" className={i % 2 === 1 ? "@3xl:mt-12" : ""}>
-                      <div className="relative overflow-hidden">
-                        <ProductImage product={p} className="aspect-[3/4] w-full bg-[#EFEAE2] transition-transform duration-500 hover:scale-[1.03]" placeholderClass="font-editorial text-[#A8A29E]" />
-                        {!p.available && <span className="absolute left-3 top-3 bg-[#1C1917] px-2 py-1 text-[10px] uppercase tracking-widest text-white">Sold out</span>}
-                      </div>
-                      <div className="mt-3 flex flex-wrap items-start justify-between gap-2">
-                        <div>
-                          <h3 className="font-editorial text-lg leading-tight">{p.name}</h3>
-                          {p.category && <p className="text-[11px] uppercase tracking-[0.2em] text-[#78716C]">{p.category}</p>}
-                        </div>
-                        <p className="shrink-0 text-sm font-semibold">{priceWithUnit(p.price, p.unit) ?? ""}</p>
-                      </div>
-                      {p.description && <p className="mt-1 line-clamp-2 text-sm text-[#57534E]">{p.description}</p>}
-                      {wa && p.available && <a href={shopWhatsApp(w, p.name) ?? "#"} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-xs uppercase tracking-[0.2em] text-[var(--p)] underline underline-offset-4">Enquire</a>}
-                      <AddToCartButton product={p} className="mt-2 rounded-none border border-[var(--p)] bg-transparent text-[var(--p)] hover:bg-[var(--p)] hover:text-white" />
-                    </article>
-                  ))}
-                </div>
-              )}
-            </section>
-          ),
-          hours: () => (
-            <section id="visit" data-testid="storefront-hours" className="grid gap-px border-y border-[#E7E5E4] bg-[#E7E5E4] @2xl:grid-cols-2">
-              <div className="bg-[#FAF7F2] py-8 @2xl:pr-8">
-                <p className="text-[11px] uppercase tracking-[0.3em] text-[#78716C]">Boutique hours</p>
-                <p className="mt-2 font-editorial text-2xl">{hoursText(w.hours) ?? "By appointment"}</p>
-                <p className="mt-1 text-sm text-[#57534E]">{holidaysText(w.hours)}</p>
-              </div>
-              <div className="bg-[#FAF7F2] py-8 @2xl:pl-8">
-                <p className="text-[11px] uppercase tracking-[0.3em] text-[#78716C]">Call us</p>
-                <p className="mt-2 font-editorial text-2xl">{w.business.phone ?? "—"}</p>
-              </div>
-            </section>
-          ),
-          location: () => addressText(w) ? (
-            <section data-testid="storefront-location" className="py-10 text-center">
-              <p className="text-[11px] uppercase tracking-[0.3em] text-[#78716C]">Find us</p>
-              <p className="mx-auto mt-2 max-w-md font-editorial text-xl">{addressText(w)}</p>
-              {mapsLink(w) && <a href={mapsLink(w)!} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block text-xs uppercase tracking-[0.2em] underline underline-offset-4">Open in maps</a>}
-            </section>
-          ) : null,
-          contact: () => (
-            <section data-testid="storefront-contact" className="my-10 bg-[#1C1917] px-6 py-12 text-center text-[#FAF7F2] @3xl:py-16">
-              <h2 className="font-editorial text-3xl italic @3xl:text-4xl">Let's find your perfect piece</h2>
-              {w.content.contact_text && <p className="mx-auto mt-3 max-w-lg text-[#D6D3D1]">{w.content.contact_text}</p>}
-              <div className="mt-6 flex flex-wrap justify-center gap-3">
-                {wa && <a href={wa} target="_blank" rel="noopener noreferrer" className="bg-[#FAF7F2] px-6 py-3 text-xs font-semibold uppercase tracking-[0.2em] text-[#1C1917]">{w.content.cta_label}</a>}
-                {w.business.phone && <a href={telLink(w.business.phone)} className="border border-[#FAF7F2]/40 px-6 py-3 text-xs font-semibold uppercase tracking-[0.2em]">Call</a>}
-              </div>
-            </section>
-          ),
-        })}
-      </main>
-      <WhatsAppFab website={w} label="Enquire on WhatsApp" className="rounded-none" />
-      <CustomerCart website={w} />
-      <footer className="border-t border-[#E7E5E4] py-8 text-center text-[#78716C]">
-        <p className="font-editorial text-lg text-[#1C1917]">{w.business.name}</p>
-        <PoweredBy className="mt-1" />
-      </footer>
-    </div>
-  );
+  return <div className="shop store-ui shop-clothing @container min-h-screen bg-[var(--store-bg)] font-[var(--store-font)] text-[var(--store-text)] antialiased" style={themeVars(w)} data-store-theme="clothing" data-store-id={w.id}>
+    <div className="flex items-center justify-center gap-2 bg-[var(--button-bg)] px-4 py-2 text-center text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--button-fg)]"><Sparkles className="size-3.5" aria-hidden />A considered collection from {w.business.name}</div>
+    <header data-testid="storefront-header" className="sticky top-0 z-20 border-b border-[var(--store-border)] bg-[var(--store-bg)]/95 backdrop-blur-xl">
+      <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6"><div className="flex items-center justify-between gap-4"><a href={w.slug ? `/s/${encodeURIComponent(w.slug)}` : "#"} aria-label={`${w.business.name} home`} className="min-w-0"><span className="block truncate font-[var(--store-heading-font)] text-2xl font-medium tracking-tight sm:text-3xl">{w.business.name}</span><span className="mt-1 block text-[10px] uppercase tracking-[0.2em] text-[var(--store-muted)]">{w.business.category.replaceAll("_", " ")}{w.business.address.city ? ` · ${w.business.address.city}` : ""}</span></a><nav className="flex flex-wrap items-center justify-end gap-1.5" aria-label="Store navigation">{w.business.phone && <a data-testid="storefront-call-button" href={telLink(w.business.phone)} className="store-secondary-action hidden sm:inline-flex"><Phone className="size-4" aria-hidden />Call</a>}<StoreCatalogLink website={w} catalogOnly={view === "catalog"} className="store-secondary-action" /><CustomerAccountLink website={w} className="store-secondary-action" /><CustomerOrdersLink website={w} className="store-secondary-action" /></nav></div><div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-[var(--store-border)] pt-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--store-muted)]"><a href={catalogHref} className="hover:text-[var(--store-text)]">Collection</a><a href="#visit" className="hover:text-[var(--store-text)]">Visit</a><span className="inline-flex items-center gap-2"><span className={`size-1.5 rounded-full ${isOpen === false ? "bg-[var(--store-status-warning-fg)]" : "bg-[var(--store-status-success-fg)]"}`} />{isOpen === null ? "Call for hours" : isOpen ? "Open today" : "Closed now"}</span></div></div>
+    </header>
+    <main className="mx-auto max-w-7xl px-4 pb-28 sm:px-6">
+      {view === "catalog" && <div className="border-b border-[var(--store-border)] py-8"><p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[var(--store-muted)]">{w.business.name} / Selection</p><h1 className="mt-3 font-[var(--store-heading-font)] text-4xl font-medium sm:text-5xl">The collection</h1></div>}
+      {renderSections(w, {
+        hero: () => <section data-testid="storefront-hero" data-shop-hero="" className="grid items-center gap-8 border-b border-[var(--store-border)] py-8 sm:py-12 @3xl:grid-cols-[.92fr_1.08fr] @3xl:gap-14 @3xl:py-16"><div className="order-2 @3xl:order-1"><p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[var(--p)]">Made for your point of view</p><h1 className="mt-5 max-w-2xl font-[var(--store-heading-font)] text-4xl font-medium leading-[1.04] tracking-[-0.035em] sm:text-5xl @3xl:text-6xl">{w.content.hero_heading}</h1>{w.content.tagline && <p className="mt-5 max-w-lg font-[var(--store-heading-font)] text-lg italic leading-7 text-[var(--store-muted)] sm:text-xl">{w.content.tagline}</p>}<div className="mt-7 flex flex-wrap gap-3"><a href={catalogHref} className="store-primary-action">Explore the edit <ArrowRight className="size-4" aria-hidden /></a>{wa && <a href={wa} target="_blank" rel="noopener noreferrer" data-testid="storefront-hero-cta" className="store-secondary-action">{w.content.cta_label}</a>}</div><div className="mt-9 border-t border-[var(--store-border)] pt-5"><p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--store-muted)]">Selected for you</p><div className="mt-3 flex flex-wrap gap-x-3 gap-y-2 text-xs uppercase tracking-[0.14em]">{specialties.map((item, index) => <span key={item}>{index > 0 && <span className="mr-3 text-[var(--store-border)]">/</span>}{item}</span>)}</div></div></div><div className="relative order-1 min-h-72 overflow-hidden bg-[var(--store-raised)] @3xl:order-2 @3xl:min-h-[34rem]">{feature ? <ProductImage product={feature} className="portrait absolute inset-0 size-full object-cover" placeholderClass="text-[var(--p)]" /> : <div className="portrait absolute inset-0 grid place-items-center"><span className="font-[var(--store-heading-font)] text-9xl text-[var(--p)]">{w.business.name.slice(0, 1)}</span></div>}<div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 bg-gradient-to-t from-[var(--store-text)]/90 to-transparent p-5 pt-20 sm:p-7 sm:pt-24"><div><p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--store-surface)]/80">The shop edit</p><p className="mt-1 font-[var(--store-heading-font)] text-xl font-medium text-[var(--store-surface)]">{feature?.name || w.business.name}</p></div>{feature && <span className="shrink-0 font-medium text-[var(--store-surface)]">{priceWithUnit(feature.price, feature.unit) ?? "Ask in store"}</span>}</div></div></section>,
+        offers: () => w.content.offer_text ? <section data-testid="storefront-offers" className="border-b border-[var(--store-border)] py-5 text-center"><p className="font-[var(--store-heading-font)] text-lg italic sm:text-xl">{w.content.offer_text}</p></section> : null,
+        products: () => <section id="collection" data-testid="storefront-products" className="scroll-mt-24 py-10 sm:py-14"><div className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--store-muted)]">Pieces to keep</p><h2 className="mt-2 font-[var(--store-heading-font)] text-4xl font-medium sm:text-5xl">The collection</h2></div><p className="text-sm text-[var(--store-muted)]">{searched.length} pieces</p></div><label className="relative mt-6 block max-w-xl"><Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-[var(--store-muted)]" aria-hidden /><input type="search" aria-label="Search products" placeholder="Search the collection" value={query} onChange={(event) => setQuery(event.target.value)} className="store-search-input pl-11" /></label><CategoryChips categories={categories} active={active} setActive={setActive} className="mt-4 flex-nowrap overflow-x-auto pb-2" chipClass="store-category-chip uppercase tracking-[0.13em]" activeClass="store-category-chip-active" />{searched.length === 0 ? <EmptyProducts className="mt-7 border-[var(--store-border)] text-[var(--store-muted)]" /> : <ul className="mt-7 grid grid-cols-1 gap-x-5 gap-y-10 @xs:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-4">{searched.map((product) => <li key={product.id} data-testid={`product-card-${product.id}`} data-product="" className="store-product-card group overflow-hidden"><div className="relative overflow-hidden bg-[var(--store-raised)]"><ProductImage product={product} className="aspect-[4/5] w-full object-cover transition-transform duration-700 group-hover:scale-[1.035]" placeholderClass="font-[var(--store-heading-font)] text-5xl text-[var(--p)]" />{!product.available && <span className="absolute left-3 top-3 bg-[var(--store-status-danger-bg)] px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--store-status-danger-fg)]">Sold out</span>}</div><div className="p-4"><div className="flex items-start justify-between gap-3"><div><ProductDetailLink website={w} productId={product.id} className="block hover:underline underline-offset-4"><h3 className="font-[var(--store-heading-font)] text-lg font-medium leading-tight">{product.name}</h3></ProductDetailLink>{product.category && <p className="mt-1 text-[10px] uppercase tracking-[0.18em] text-[var(--store-muted)]">{product.category}</p>}</div><p className="shrink-0 text-sm font-semibold">{priceWithUnit(product.price, product.unit) ?? "Ask for price"}</p></div>{product.description && <p className="mt-2 line-clamp-2 text-sm leading-6 text-[var(--store-muted)]">{product.description}</p>}<AddToCartButton product={product} className="store-add-action mt-4 w-full" /></div></li>)}</ul>}</section>,
+        about: () => w.content.about ? <section data-testid="storefront-about" className="grid gap-5 border-y border-[var(--store-border)] py-10 @3xl:grid-cols-[.6fr_1.4fr] @3xl:py-14"><p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[var(--p)]">Our point of view</p><div><h2 className="font-[var(--store-heading-font)] text-3xl font-medium">A little more about us</h2><p className="mt-4 max-w-3xl text-base leading-7 text-[var(--store-muted)]">{w.content.about}</p></div></section> : null,
+        hours: () => <section id="visit" data-testid="storefront-hours" className="grid gap-5 py-8 @2xl:grid-cols-2"><div><p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--store-muted)]">Visit the boutique</p><p className="mt-2 font-[var(--store-heading-font)] text-2xl">{hoursText(w.hours) || "Call for opening hours"}</p><p className="mt-1 text-sm text-[var(--store-muted)]">{holidaysText(w.hours)}</p></div><div><p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--store-muted)]">Find us</p><p className="mt-2 font-[var(--store-heading-font)] text-2xl">{addressText(w) || w.business.phone || "Contact the shop"}</p>{w.business.phone && <a href={telLink(w.business.phone)} className="mt-2 inline-flex items-center gap-2 text-sm underline underline-offset-4"><Phone className="size-4" aria-hidden />{w.business.phone}</a>}</div></section>,
+        location: () => addressText(w) ? <section data-testid="storefront-location" className="flex flex-wrap items-center gap-3 border-t border-[var(--store-border)] py-5"><MapPin className="size-4 text-[var(--p)]" aria-hidden /><span className="flex-1 text-sm">{addressText(w)}</span><a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addressText(w)!)}`} target="_blank" rel="noopener noreferrer" className="store-secondary-action">Open map <ArrowUpRight className="size-4" aria-hidden /></a></section> : null,
+        contact: () => <section id="contact" data-testid="storefront-contact" className="my-8 flex flex-col gap-5 bg-[var(--store-raised)] px-6 py-8 sm:px-10 sm:py-10 @3xl:flex-row @3xl:items-center @3xl:justify-between"><div><p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[var(--store-muted)]">Personal service</p><h2 className="mt-2 font-[var(--store-heading-font)] text-3xl font-medium">Find the piece that feels like you</h2>{w.content.contact_text && <p className="mt-2 max-w-xl text-[var(--store-muted)]">{w.content.contact_text}</p>}</div><div className="flex flex-wrap gap-3">{wa && <a href={wa} target="_blank" rel="noopener noreferrer" className="store-primary-action">{w.content.cta_label}<ArrowRight className="size-4" aria-hidden /></a>}{w.business.phone && <a href={telLink(w.business.phone)} className="store-secondary-action"><Phone className="size-4" aria-hidden />Call the boutique</a>}</div></section>,
+      }, view)}
+    </main>
+    <WhatsAppFab website={w} label="Message the boutique" /><CustomerCart website={w} />
+    <footer className="border-t border-[var(--store-border)]"><div className="mx-auto flex max-w-7xl flex-col items-center gap-2 px-4 py-9 text-center"><span className="font-[var(--store-heading-font)] text-xl">{w.business.name}</span><span className="text-xs uppercase tracking-[0.16em] text-[var(--store-muted)]">{w.business.address.city || "A personal edit"}</span><PoweredBy /></div></footer>
+  </div>;
 }

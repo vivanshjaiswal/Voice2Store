@@ -25,12 +25,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-import { ApiError, apiDelete, apiPatch, apiPost } from "@/lib/api";
+import { apiDelete, apiPatch, apiPost, apiUpload } from "@/lib/api";
 import { queryClient } from "@/lib/queryClient";
 import { errorMessage, inr, priceWithUnit } from "@/lib/format";
 import type { Product, ProductInput, UploadOut, Website } from "@/types";
-import { Field, Group, RegenerateButton } from "./common";
-import type { Updater } from "./common";
+import { Field, Group } from "./common";
 
 const EMPTY: ProductInput = {
   name: "",
@@ -47,23 +46,7 @@ async function uploadImage(file: File): Promise<UploadOut> {
   const fd = new FormData();
   fd.append("file", file);
 
-  const res = await fetch(
-    "https://voice2store-api.onrender.com/api/uploads/image",
-    {
-      method: "POST",
-      body: fd,
-      credentials: "include",
-    }
-  );
-
-  if (!res.ok) {
-    throw new ApiError(
-      res.status,
-      await res.json().catch(() => null)
-    );
-  }
-
-  return res.json();
+  return apiUpload<UploadOut>("/uploads/image", fd);
 }
 
 function ProductDialog({
@@ -389,11 +372,9 @@ function ProductDialog({
 export function ProductsTab({
   website,
   products,
-  update,
 }: {
   website: Website;
   products: Product[];
-  update: Updater;
 }) {
   const [editing, setEditing] = useState<Product | null | "new">(null);
 
@@ -460,25 +441,7 @@ export function ProductsTab({
       <Group
         title={`Products (${products.length})`}
         action={
-          <div className="flex gap-2">
-            {products.length > 0 && (
-              <RegenerateButton
-                websiteId={website.id}
-                section="products"
-                update={update}
-                onDone={inv}
-                label="Rewrite descriptions"
-              />
-            )}
-
-            <Button
-              size="xs"
-              onClick={() => setEditing("new")}
-              data-testid="products-add-button"
-            >
-              <Plus className="size-3" /> Add product
-            </Button>
-          </div>
+          <Button size="xs" onClick={() => setEditing("new")} data-testid="products-add-button"><Plus className="size-3" /> Add product</Button>
         }
       >
         <p className="text-xs text-muted-foreground">

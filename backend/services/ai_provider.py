@@ -211,7 +211,7 @@ class LiveProvider:
             + " Return ONLY a JSON object with keys: "
             '"extracted": {"name","category","description","phone","whatsapp","email","address","city",'
             '"hours_open" (HH:MM 24h),"hours_close" (HH:MM 24h),"holidays" (list of english weekday names),'
-            '"products" (list of {"name","price" (number or null),"category"}),"language" ("en"|"hi"|"hinglish"),'
+            '"products" (list of {"name","price" (number or null),"unit","category","description"}),"language" ("en"|"hi"|"hinglish"),'
             '"theme_preference","whatsapp_same_as_phone" (true/false/null),"no_holidays" (true/false/null)} '
             "- include only keys the user actually stated; "
             f'"category_confident": boolean (category must be one of: {CATEGORIES}; if unsure, omit category and set false); '

@@ -93,16 +93,9 @@ async def delete_website(website_id: str, user: dict = Depends(current_user)):
 async def regenerate(website_id: str, body: RegenerateIn, user: dict = Depends(current_user)):
     w = await owned_website(website_id, user)
     products = await db.products.find({"website_id": website_id, "owner_id": user["id"]}, {"_id": 0}).to_list(500)
-    result, mode, _ = await run_ai("regenerate", body.section, w, products)
     if body.section == "products":
-        descs = result.get("product_descriptions") if isinstance(result.get("product_descriptions"), dict) else {}
-        updated = 0
-        for p in products:
-            d = v.clean_text(descs.get(p["name"]), 400)
-            if d:
-                await db.products.update_one({"id": p["id"], "owner_id": user["id"]}, {"$set": {"description": d}})
-                updated += 1
-        return Suggestion(changes={}, message=f"Rewrote descriptions for {updated} product(s) and saved them.", ai_mode=mode)
+        raise HTTPException(422, "Product descriptions must come from you. Edit each description in Products using your own wording.")
+    result, mode, _ = await run_ai("regenerate", body.section, w, products)
     changes = ws.regen_to_changes(result, REGEN_KEYS[body.section])
     msg = f"New {body.section} suggestion applied to your draft. Review it, then Save." if changes else "No usable suggestion this time. Try again."
     return Suggestion(changes=changes, message=msg, ai_mode=mode)
@@ -137,7 +130,21 @@ async def check_slug(slug: str = Query(..., max_length=60), website_id: str | No
 
 @router.post("/websites/{website_id}/publish", response_model=Website)
 async def publish(website_id: str, body: PublishIn, user: dict = Depends(current_user)):
-    await owned_website(website_id, user)
+    website = await owned_website(website_id, user)
+    products = await db.products.find({"website_id": website_id, "owner_id": user["id"]}, {"_id": 0}).to_list(500)
+    missing = []
+    for product in products:
+        fields = []
+        if not str(product.get("name") or "").strip(): fields.append("name")
+        if not str(product.get("image_url") or "").strip(): fields.append("image")
+        if product.get("price") is None or product.get("price", 0) <= 0: fields.append("price")
+        if not str(product.get("unit") or "").strip(): fields.append("unit")
+        if not str(product.get("category") or "").strip(): fields.append("category")
+        if not str(product.get("description") or "").strip(): fields.append("description")
+        if fields:
+            missing.append(f"{product.get('name') or 'Unnamed product'}: {', '.join(fields)}")
+    if missing:
+        raise HTTPException(422, "Complete product details before publishing: " + "; ".join(missing[:10]))
     slug = body.slug.strip().lower()
     problem = v.slug_problem(slug)
     if problem:

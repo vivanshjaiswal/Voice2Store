@@ -16,14 +16,14 @@ import type { TemplateName } from "@/types";
 
 const STEPS = [
   { icon: Mic, title: "Speak or type", body: "Describe your shop in English, Hindi or Hinglish — like you'd explain it to a new customer." },
-  { icon: Sparkles, title: "AI asks what's missing", body: "It picks out your name, products, timings and phone, then asks only for what you haven't said." },
+  { icon: Sparkles, title: "Add products together", body: "After the shop basics, choose how many products to list and fill a separate price, unit, category, photo and description row for each." },
   { icon: LayoutTemplate, title: "Get a matching design", body: "A template built for your type of shop is chosen and filled in. Change anything in the editor." },
   { icon: QrCode, title: "Publish & share", body: "Get a public link, a WhatsApp button and a QR code to print for your counter." },
 ];
 const CATEGORIES = ["Grocery / Kirana", "Electronics & Mobiles", "Clothing & Boutiques", "Bakery & Sweets", "Stationery", "Hardware", "Gift shops", "Mobile accessories", "Medical / General store"];
 const FEATURES = [
   { icon: Languages, title: "Hindi, English, Hinglish", body: "Speak naturally. Shop and product names are kept exactly as you say them." },
-  { icon: ShieldCheck, title: "No made-up details", body: "Phone numbers, prices and addresses are only used if you said them. Nothing is invented." },
+  { icon: ShieldCheck, title: "Your details stay yours", body: "Set each product's own price and selling unit. Voice2Store doesn't invent prices, photos or shop details." },
   { icon: MessageCircle, title: "WhatsApp button", body: "Every product gets an 'Order on WhatsApp' link with a pre-filled message." },
   { icon: QrCode, title: "Printable QR code", body: "Download a QR code for your published site and stick it at your counter." },
   { icon: Smartphone, title: "Phone-first preview", body: "Check exactly how your site looks on a phone before you publish." },
@@ -33,6 +33,7 @@ const FAQ = [
   ["Do I need to know coding?", "No. You talk or type about your shop and edit with simple forms. There is no code to touch."],
   ["Does voice input work in Hindi?", "Yes, in browsers that support speech recognition (Chrome and Edge work best). You can always correct the transcript or type instead."],
   ["Will the AI invent information about my shop?", "No. If you didn't mention your address or a price, it stays empty and you're asked about it. You can skip optional questions."],
+  ["How do I add my products?", "Choose how many items to start with, then fill one row per item. Each row has separate name, price, unit, category, description and photo fields. Photos can also be added later in the editor."],
   ["Can customers pay online?", "Not yet. Voice2Store creates a storefront and discovery website. Customers contact you by phone or WhatsApp."],
   ["Can I change the website later?", "Yes. Edit text, colours, template, timings and products anytime. Changes appear on your public link after you save."],
 ];
@@ -90,6 +91,8 @@ export default function Landing() {
             <a href="#faq" className="hover:text-foreground">FAQ</a>
           </nav>
           <div className="ml-auto flex items-center gap-2">
+            <Link to="/stores" className={buttonVariants({ variant: "ghost", size: "sm" })} data-testid="landing-stores-link">Browse stores</Link>
+            <Link to="/stores" className={buttonVariants({ variant: "ghost", size: "sm" })} data-testid="landing-customer-orders-link">My orders</Link>
             {me ? (
               <Link to="/dashboard" className={buttonVariants({ variant: "ghost", size: "sm" })} data-testid="landing-dashboard-link">Dashboard</Link>
             ) : (

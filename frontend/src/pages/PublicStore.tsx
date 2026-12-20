@@ -5,6 +5,7 @@ import Storefront from "@/components/storefront/Storefront";
 import { ApiError, apiGet } from "@/lib/api";
 import { addressText } from "@/lib/format";
 import type { StoreData } from "@/types";
+import type { StorefrontView } from "@/components/storefront/shared";
 
 function jsonLd(d: StoreData, url: string) {
   const w = d.website;
@@ -19,7 +20,7 @@ function jsonLd(d: StoreData, url: string) {
 }
 
 /** Public storefront at /s/:slug — no login. Only published sites are returned by the API. */
-export default function PublicStore() {
+export default function PublicStore({ view = "home" }: { view?: StorefrontView }) {
   const { slug = "" } = useParams();
   const { data, isLoading, error } = useQuery({
     queryKey: ["public-site", slug],
@@ -55,7 +56,7 @@ export default function PublicStore() {
   const img = data.products.find((p) => p.image_url)?.image_url;
   return (
     <div className="min-h-screen" data-testid="public-store">
-      <title>{title}</title>
+      <title>{view === "catalog" ? `${w.business.name} · Products` : title}</title>
       <meta name="description" content={desc} />
       <meta property="og:title" content={title} />
       <meta property="og:description" content={desc} />
@@ -65,7 +66,7 @@ export default function PublicStore() {
       <meta name="twitter:card" content="summary" />
       <link rel="canonical" href={url} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(data, url) }} />
-      <Storefront data={data} />
+      <Storefront data={data} checkoutPath={`/s/${encodeURIComponent(slug)}/checkout`} view={view} />
     </div>
   );
 }

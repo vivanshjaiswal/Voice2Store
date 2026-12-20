@@ -30,7 +30,12 @@ TEMPLATE_FOR = {
 
 def field_complete(key: str, c: dict, answered: list[str]) -> bool:
     if key == "products":
-        return len(c.get("products") or []) > 0
+        products = c.get("products") or []
+        return bool(products) and all(
+            bool(str(p.get("name") or "").strip()) and isinstance(p.get("price"), (int, float)) and p.get("price", 0) > 0
+            and bool(str(p.get("unit") or "").strip()) and bool(str(p.get("category") or "").strip())
+            and bool(str(p.get("description") or "").strip()) for p in products
+        )
     if key == "hours":
         return bool(c.get("hours_open") and c.get("hours_close"))
     if key == "holidays":
@@ -97,10 +102,17 @@ def merge_extracted(c: dict, ex: dict, user_text: str, answered: list[str]) -> d
             price = p.get("price")
             price = float(price) if isinstance(price, (int, float)) and price >= 0 and v.price_grounded(price, user_text) else None
             prev = existing.get(name.lower())
+            raw_unit = v.clean_text(p.get("unit"), 30)
+            raw_category = v.clean_text(p.get("category"), 50)
+            raw_description = v.clean_text(p.get("description"), 400)
+            grounded = user_text.casefold()
             existing[name.lower()] = {
                 "name": name,
                 "price": price if price is not None else (prev or {}).get("price"),
-                "category": v.clean_text(p.get("category"), 50) or (prev or {}).get("category"),
+                "unit": raw_unit if raw_unit and raw_unit.casefold() in grounded else (prev or {}).get("unit"),
+                "category": raw_category if raw_category and raw_category.casefold() in grounded else (prev or {}).get("category"),
+                "description": raw_description if raw_description and raw_description.casefold() in grounded else (prev or {}).get("description"),
+                "image_url": (prev or {}).get("image_url"),
             }
         out["products"] = list(existing.values())
     return out
@@ -135,6 +147,7 @@ def build_website(owner_id: str, c: dict, content: dict, ai_mode: str) -> dict:
             "email": c.get("email"),
             "address": {"line": c.get("address"), "city": c.get("city"), "state": None, "pincode": None},
             "language": lang,
+            "store_open": True,
         },
         "hours": {"open": c.get("hours_open"), "close": c.get("hours_close"), "holidays": c.get("holidays", [])},
         "content": {

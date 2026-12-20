@@ -113,7 +113,7 @@ export default function Editor() {
             <TabsContent value="business" className="mt-4"><BusinessTab draft={draft} update={update} /></TabsContent>
             <TabsContent value="content" className="mt-4"><ContentTab draft={draft} update={update} /></TabsContent>
             <TabsContent value="design" className="mt-4"><DesignTab draft={draft} update={update} /></TabsContent>
-            <TabsContent value="products" className="mt-4"><ProductsTab website={draft} products={products} update={update} /></TabsContent>
+            <TabsContent value="products" className="mt-4"><ProductsTab website={draft} products={products} /></TabsContent>
             <TabsContent value="ai" className="mt-4"><AssistantTab draft={draft} update={update} /></TabsContent>
           </Tabs>
         </aside>

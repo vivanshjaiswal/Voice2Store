@@ -48,9 +48,25 @@ class ResetPassword(PasswordInput):
         return value
 
 
+class CustomerResetPassword(PasswordInput):
+    token: str = Field(min_length=32, max_length=128)
+    store_slug: str = Field(min_length=1, max_length=100)
+
+    @field_validator("password")
+    @classmethod
+    def customer_bcrypt_limit(cls, value: str) -> str:
+        if len(value.encode()) > 72:
+            raise ValueError("Password must fit within 72 UTF-8 bytes")
+        return value
+
+
 class LoginIn(BaseModel):
     email: EmailStr
     password: str = Field(min_length=1, max_length=128)
+
+
+class CustomerLoginIn(LoginIn):
+    store_slug: str = Field(min_length=1, max_length=100)
 
 
 class ProfileUpdate(BaseModel):
@@ -62,6 +78,44 @@ class UserOut(BaseModel):
     name: str
     email: str
     created_at: datetime
+
+
+class CustomerRegisterIn(PasswordInput):
+    name: str = Field(min_length=2, max_length=80)
+    email: EmailStr
+    store_slug: str = Field(min_length=1, max_length=100)
+
+    @field_validator("password")
+    @classmethod
+    def customer_bcrypt_limit(cls, value: str) -> str:
+        if len(value.encode()) > 72:
+            raise ValueError("Password must fit within 72 UTF-8 bytes")
+        return value
+
+
+class CustomerProfileUpdate(BaseModel):
+    name: str = Field(min_length=2, max_length=80)
+    mobile: Optional[str] = Field(default=None, pattern=r"^[6-9][0-9]{9}$")
+
+
+class CustomerRecoveryEmail(RecoveryEmail):
+    store_slug: str = Field(min_length=1, max_length=100)
+
+
+class CustomerOut(BaseModel):
+    id: str
+    store_id: str
+    store_name: str
+    name: str
+    email: str
+    mobile: Optional[str] = None
+    created_at: datetime
+
+
+class CustomerSessionOut(BaseModel):
+    customer: Optional[CustomerOut] = None
+    store_id: str
+    store_name: str
 
 
 class SessionOut(BaseModel):
@@ -85,6 +139,7 @@ class Business(BaseModel):
     email: Optional[EmailStr] = None
     address: Address = Field(default_factory=Address)
     language: Literal["en", "hi", "hinglish"] = "en"
+    store_open: bool = True
 
 
 class Hours(BaseModel):
@@ -230,6 +285,88 @@ class Product(BaseModel):
     display_order: int = 0
 
 
+# ---------- Authenticated customer orders and payments ----------
+class OrderItemIn(BaseModel):
+    product_id: str = Field(min_length=1, max_length=100)
+    quantity: int = Field(ge=1, le=99)
+
+
+class OrderCustomerIn(BaseModel):
+    full_name: str = Field(min_length=2, max_length=80)
+    mobile: str = Field(pattern=r"^[6-9][0-9]{9}$")
+    address: str = Field(min_length=10, max_length=250)
+    landmark: str = Field(default="", max_length=100)
+    email: Optional[EmailStr] = None
+
+
+class OrderCreateIn(BaseModel):
+    website_id: str = Field(min_length=1, max_length=100)
+    payment_method: Literal["online", "cod"]
+    customer: OrderCustomerIn
+    items: list[OrderItemIn] = Field(min_length=1, max_length=200)
+    idempotency_key: str = Field(min_length=16, max_length=100)
+    access_token: str = Field(min_length=32, max_length=200)
+
+
+class RazorpayVerifyIn(BaseModel):
+    order_id: str = Field(min_length=1, max_length=100)
+    access_token: str = Field(min_length=32, max_length=200)
+    razorpay_order_id: str = Field(min_length=1, max_length=100)
+    razorpay_payment_id: str = Field(min_length=1, max_length=100)
+    razorpay_signature: str = Field(min_length=64, max_length=128)
+
+
+class OrderAccessIn(BaseModel):
+    access_token: str = Field(min_length=32, max_length=200)
+
+
+SellerOrderStatus = Literal["new", "accepted", "processing", "ready", "shipped", "delivered", "rejected", "cancelled", "expired", "refund_pending"]
+SellerOrderFilter = Literal["new", "processing", "completed", "cancelled"]
+
+
+class SellerOrderStatusUpdate(BaseModel):
+    status: Literal["accepted", "processing", "ready", "shipped", "delivered", "rejected", "cancelled"]
+
+
+class SellerOrderSummary(BaseModel):
+    total_orders: int
+    new_orders: int
+    pending_orders: int
+    completed_orders: int
+    cancelled_orders: int
+    total_sales_paise: int
+    today_sales_paise: int
+    unread_orders: int
+
+
+class SellerOrderListItem(BaseModel):
+    order_id: str
+    website_id: str
+    store_name: str
+    customer: OrderCustomerIn
+    items: list[dict[str, Any]]
+    subtotal: int
+    shipping: int
+    total: int
+    currency: str
+    payment_method: Literal["online", "cod"]
+    payment_status: Literal["pending", "paid", "failed"]
+    checkout_status: str
+    seller_status: SellerOrderStatus
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+    response_deadline: Optional[datetime] = None
+
+
+class SellerOrderList(BaseModel):
+    orders: list[SellerOrderListItem]
+    total_matching: int
+    offset: int
+    limit: int
+    has_more: bool
+    summary: SellerOrderSummary
+
+
 class UploadOut(BaseModel):
     url: str
     content_type: str
@@ -245,9 +382,16 @@ class ChatMessage(BaseModel):
 
 
 class ProductDraft(BaseModel):
-    name: str
-    price: Optional[float] = None
-    category: Optional[str] = None
+    name: str = Field(min_length=1, max_length=100)
+    price: Optional[float] = Field(default=None, ge=0, le=10_000_000)
+    unit: Optional[str] = Field(default=None, max_length=30)
+    category: Optional[str] = Field(default=None, max_length=50)
+    description: Optional[str] = Field(default=None, max_length=400)
+    image_url: Optional[str] = Field(default=None, max_length=500)
+
+
+class BuilderProductsIn(BaseModel):
+    products: list[ProductDraft] = Field(min_length=1, max_length=30)
 
 
 class CollectedInfo(BaseModel):

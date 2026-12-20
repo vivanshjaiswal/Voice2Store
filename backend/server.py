@@ -14,7 +14,7 @@ ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
 from lib.db import client, ensure_indexes  # noqa: E402
-from routers import auth, builder, products, public, websites  # noqa: E402
+from routers import auth, builder, customers, orders, payments, products, public, websites  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 logger = logging.getLogger("voice2store")
@@ -25,12 +25,24 @@ MAX_UPLOAD_BYTES = 6 * 1024 * 1024
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    app.state.index_task = asyncio.create_task(ensure_indexes())
+    # Customer/store isolation migration must finish before any API route can serve data.
+    await ensure_indexes()
+    app.state.order_expiry_task = asyncio.create_task(_expire_orders_periodically())
     yield
-    app.state.index_task.cancel()
+    app.state.order_expiry_task.cancel()
     with suppress(asyncio.CancelledError):
-        await app.state.index_task
+        await app.state.order_expiry_task
     client.close()
+
+
+async def _expire_orders_periodically():
+    from routers.orders import expire_stale_orders_once
+    while True:
+        try:
+            await expire_stale_orders_once()
+        except Exception:
+            logger.exception("Order expiry sweep failed")
+        await asyncio.sleep(10)
 
 
 app = FastAPI(title="Voice2Store API", lifespan=lifespan)
@@ -76,7 +88,7 @@ async def health():
     }
 
 
-for r in (auth.router, builder.router, websites.router, products.router, public.router):
+for r in (auth.router, customers.router, builder.router, websites.router, products.router, public.router, orders.router, payments.router):
     api_router.include_router(r)
 
 app.add_middleware(
