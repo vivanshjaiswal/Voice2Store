@@ -14,7 +14,25 @@ from services import recovery
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
+def _set_cookie(
+    request: Request,
+    response: Response,
+    user_id: str,
+    version: int = 0
+) -> None:
+    secure = request.headers.get(
+        "x-forwarded-proto", request.url.scheme
+    ) == "https"
 
+    response.set_cookie(
+        COOKIE_NAME,
+        create_token(user_id, version),
+        httponly=True,
+        secure=secure,
+        samesite="none" if secure else "lax",
+        max_age=JWT_TTL_DAYS * 86400,
+        path="/",
+    )
 
 @router.post("/logout", status_code=204)
 async def logout(request: Request, response: Response):
