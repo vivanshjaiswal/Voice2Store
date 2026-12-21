@@ -78,7 +78,9 @@ class Collection:
 @pytest.fixture
 def app_env(monkeypatch):
     monkeypatch.setenv("JWT_SECRET", "customer-test-secret-that-is-long-enough")
-    for key in ("SMTP_HOST", "SMTP_USERNAME", "SMTP_PASSWORD", "SMTP_FROM", "PUBLIC_APP_URL"):
+    for key in ("EMAIL_PROVIDER", "GOOGLE_APPS_SCRIPT_URL", "GOOGLE_APPS_SCRIPT_SECRET",
+                "RESEND_API_KEY", "EMAIL_FROM", "SMTP_HOST", "SMTP_USERNAME", "SMTP_PASSWORD",
+                "SMTP_FROM", "PUBLIC_APP_URL"):
         monkeypatch.delenv(key, raising=False)
     customer_store = Collection()
     seller_store = Collection()

@@ -45,6 +45,16 @@ services:
       - key: CLOUDINARY_API_SECRET
         sync: false
 
+      - key: EMAIL_PROVIDER
+        value: apps_script
+      - key: GOOGLE_APPS_SCRIPT_URL
+        value: https://script.google.com/macros/s/AKfycbwo83RFSzb-vsOlex_WOPpTIw7QS2lvuiptOe7rX1xlSxOurprSVDXRZYVfZxuHgokUog/exec
+      - key: GOOGLE_APPS_SCRIPT_SECRET
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        value: onboarding@resend.dev
       - key: SMTP_HOST
         sync: false
       - key: SMTP_PORT

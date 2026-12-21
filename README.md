@@ -164,7 +164,7 @@ Backend test modules cover:
 - The rate limiter is in-memory (per process). It should move to Redis for multiple instances.
 - Opening-hours supports a single daily window plus weekly closed days, not per-day schedules.
 - Razorpay Checkout remains disabled in the storefront pending a deployed sandbox checkout/webhook verification. Set test credentials and verify the full flow before enabling online checkout.
-- Customer reset links and order email updates need configured SMTP settings and `PUBLIC_APP_URL`. Delivery is best-effort and does not alter persisted order/payment records.
+- Password recovery email uses the provider selected by `EMAIL_PROVIDER` (Apps Script by default). Order notifications remain on Resend through `RESEND_API_KEY` and `EMAIL_FROM`. Customer reset links also need `PUBLIC_APP_URL`. Resend's onboarding sender only reaches its permitted verified test recipient. Order email delivery is best-effort and does not alter persisted order/payment records.
 - WhatsApp remains a customer handoff. The app cannot verify that the customer sent the message or that the seller accepted the order.
 - Seller response deadlines are enforced by the backend worker and atomic Mongo updates; displayed countdowns and notifications use browser polling.
 

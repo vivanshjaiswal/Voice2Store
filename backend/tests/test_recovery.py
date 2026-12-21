@@ -1,7 +1,6 @@
 ﻿import os
 import uuid
 from datetime import datetime, timedelta, timezone
-from unittest.mock import MagicMock
 
 import httpx
 import pytest
@@ -10,7 +9,7 @@ from motor.motor_asyncio import AsyncIOMotorClient
 from lib import security
 from routers import auth
 from server import app
-from services import email_delivery, recovery
+from services import recovery
 
 
 @pytest.fixture
@@ -100,18 +99,3 @@ async def test_limits_expiration_and_resend(account, monkeypatch):
     await resend()
     await resend()
     assert len(messages) == 5
-
-
-def test_smtp(monkeypatch):
-    smtp = MagicMock()
-    monkeypatch.setattr(email_delivery.smtplib, "SMTP", smtp)
-    for key, value in dict(HOST="smtp.example.com", PORT="587", FROM="shop@example.com",
-                           USERNAME="sender", PASSWORD="test").items():
-        monkeypatch.setenv("SMTP_" + key, value)
-    recovery.send_code("owner@example.com", "012345")
-    connection = smtp.return_value.__enter__.return_value
-    connection.starttls.assert_called_once()
-    connection.login.assert_called_once_with("sender", "test")
-    message = connection.send_message.call_args.args[0]
-    assert message["To"] == "owner@example.com"
-    assert "012345" in message.get_content() and "5 minutes" in message.get_content()

@@ -25,7 +25,7 @@ MESSAGES = {
 
 async def send_order_email(order: dict, event: str) -> None:
     email = (order.get("customer") or {}).get("email")
-    if not email or event not in MESSAGES or not configured():
+    if not email or event not in MESSAGES or not configured("resend"):
         return
     subject, text = MESSAGES[event]
     total = order.get("total")
@@ -36,6 +36,6 @@ async def send_order_email(order: dict, event: str) -> None:
     message["Subject"] = f"{subject} · Voice2Store"
     message.set_content(text + "\n\nThis is an automatic update from Voice2Store.")
     try:
-        await run_in_threadpool(deliver_email, message)
+        await run_in_threadpool(deliver_email, message, "resend")
     except Exception as exc:
-        logger.error("Order email delivery failed for order %s (%s)", order.get("id", "unknown"), type(exc).__name__)
+        logger.error("Order email delivery failed (%s)", type(exc).__name__)

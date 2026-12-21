@@ -48,7 +48,7 @@ async def expire_stale_orders_once(now: datetime | None = None) -> None:
                                 {"$set": {"seller_status": "expired", "status": "expired", "updated_at": now}})
     await db.orders.update_many({**base, "payment_status": "paid"},
                                 {"$set": {"seller_status": "refund_pending", "status": "refund_review", "updated_at": now}})
-    if email_configured():
+    if email_configured("resend"):
         pending = await db.orders.find({"seller_status": {"$in": ["expired", "refund_pending"]},
                                         "expiration_email_attempted_at": {"$exists": False}}, {"_id": 0}).to_list(200)
         for order in pending:
